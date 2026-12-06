@@ -1,0 +1,9 @@
+-c requirements.lock
+google-genai==3.7.0
+SpeechRecognition==3.18.0
+sounddevice==0.5.6
+numpy==2.5.5
+python-dotenv==1.2.4
+fastapi==0.165.1
+uvicorn==0.55.0
+opencv-python-headless==5.1.0.95
