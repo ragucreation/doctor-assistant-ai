@@ -200,8 +200,17 @@ export async function POST(request: Request) {
     { role: "user" as const, parts: [{ text: message }] },
   ];
 
+  // Cache doctors once per request to avoid repeated DB queries across tool calls
+  let cachedDoctors: Awaited<ReturnType<typeof listDoctors>> | null = null;
+  async function getDoctorsCached() {
+    if (!cachedDoctors) {
+      cachedDoctors = await listDoctors();
+    }
+    return cachedDoctors;
+  }
+
   async function executeTool(name: string, args: Record<string, unknown>) {
-    const doctors = await listDoctors();
+    const doctors = await getDoctorsCached();
     const mapDoc = (d: (typeof doctors)[number]) => ({
       doctor_id: d.id,
       name: d.name,
@@ -270,7 +279,9 @@ export async function POST(request: Request) {
           .filter((d) => d.specialty.toLowerCase().includes("general"))
           .map(mapDoc);
       }
-      matches.sort((a, b) => (a.available_now === b.available_now ? 0 : a.available_now ? -1 : 1));
+      matches.sort((a, b) =>
+        a.available_now === b.available_now ? 0 : a.available_now ? -1 : 1
+      );
       return matches.slice(0, 3);
     }
 
@@ -322,9 +333,7 @@ export async function POST(request: Request) {
       return { ...mapDoc(doc), doctor_name: doc.name };
     }
 
-    if (name === "save_intake_summary") {
-      return { status: "saved" };
-    }
+    if (name === "save_intake_summary") return { status: "saved" };
     if (name === "alert_staff") {
       return { status: "alerted", reason: String(args.reason || "Emergency") };
     }
@@ -351,81 +360,130 @@ export async function POST(request: Request) {
         }
       };
 
-      try {
-        const ai = new GoogleGenAI({
-          apiKey,
-          httpOptions: { apiVersion: "v1alpha" },
-        });
-        const session = await ai.live.connect({
-          model: selectedModel,
-          config: {
-            responseModalities: [Modality.AUDIO],
-            outputAudioTranscription: {},
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: selectedVoice },
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { apiVersion: "v1alpha" },
+      });
+
+      const candidateModels = [selectedModel, selectedModel];
+      if (selectedModel !== "gemini-2.5-flash-native-audio-latest") {
+        candidateModels.push("gemini-2.5-flash-native-audio-latest");
+      }
+
+      let lastErrMsg = "Gemini Live connection failed";
+      for (let attempt = 0; attempt < candidateModels.length; attempt++) {
+        if (closed) return;
+        const activeModel = candidateModels[attempt];
+
+        const ok = await new Promise<boolean>((resolve) => {
+          let settled = false;
+          let receivedContent = false;
+          let sessionRef: Awaited<ReturnType<typeof ai.live.connect>> | null = null;
+
+          const done = (success: boolean) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try {
+              sessionRef?.close();
+            } catch {}
+            resolve(success);
+          };
+
+          const timer = setTimeout(() => {
+            lastErrMsg = "Gemini Live response timed out";
+            done(receivedContent);
+          }, 30_000);
+
+          ai.live
+            .connect({
+              model: activeModel,
+              config: {
+                responseModalities: [Modality.AUDIO],
+                outputAudioTranscription: {},
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: selectedVoice },
+                  },
+                },
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
               },
-            },
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-          },
-          callbacks: {
-            onmessage: async (msg: LiveServerMessage) => {
-              if (msg.toolCall?.functionCalls) {
-                const fnResponses = [];
-                for (const fc of msg.toolCall.functionCalls) {
-                  const res = await executeTool(
-                    fc.name || "",
-                    (fc.args as Record<string, unknown>) || {}
-                  );
-                  sendEvent("tool", { name: fc.name, result: res });
-                  fnResponses.push({
-                    id: fc.id,
-                    name: fc.name,
-                    response: { result: res },
-                  });
-                }
-                session.sendToolResponse({ functionResponses: fnResponses });
-                return;
-              }
-              const sc = msg.serverContent;
-              if (!sc) return;
-              if (sc.outputTranscription?.text) {
-                sendEvent("text", { text: sc.outputTranscription.text });
-              }
-              if (sc.modelTurn?.parts) {
-                for (const part of sc.modelTurn.parts) {
-                  if (part.inlineData?.data) {
-                    sendEvent("audio", { data: part.inlineData.data });
+              callbacks: {
+                onmessage: async (msg: LiveServerMessage) => {
+                  if (msg.toolCall?.functionCalls) {
+                    const fnResponses = [];
+                    for (const fc of msg.toolCall.functionCalls) {
+                      const res = await executeTool(
+                        fc.name || "",
+                        (fc.args as Record<string, unknown>) || {}
+                      );
+                      sendEvent("tool", { name: fc.name, result: res });
+                      fnResponses.push({
+                        id: fc.id,
+                        name: fc.name,
+                        response: { result: res },
+                      });
+                    }
+                    sessionRef?.sendToolResponse({
+                      functionResponses: fnResponses,
+                    });
+                    return;
                   }
-                }
-              }
-              if (sc.turnComplete) {
-                sendEvent("done", { ok: true });
+                  const sc = msg.serverContent;
+                  if (!sc) return;
+                  if (sc.outputTranscription?.text) {
+                    receivedContent = true;
+                    sendEvent("text", { text: sc.outputTranscription.text });
+                  }
+                  if (sc.modelTurn?.parts) {
+                    for (const part of sc.modelTurn.parts) {
+                      if (part.inlineData?.data) {
+                        receivedContent = true;
+                        sendEvent("audio", { data: part.inlineData.data });
+                      }
+                    }
+                  }
+                  if (sc.turnComplete) {
+                    done(true);
+                  }
+                },
+                onerror: (err: ErrorEvent) => {
+                  lastErrMsg = err?.message || "Gemini Live WebSocket error";
+                  done(receivedContent);
+                },
+                onclose: () => {
+                  done(receivedContent);
+                },
+              },
+            })
+            .then((session) => {
+              sessionRef = session;
+              if (settled) {
                 try {
                   session.close();
                 } catch {}
-                finish();
+                return;
               }
-            },
-            onerror: (err: ErrorEvent) => {
-              sendEvent("error", { message: err?.message || "Gemini Live error" });
-              finish();
-            },
-            onclose: () => {
-              sendEvent("done", { ok: true });
-              finish();
-            },
-          },
+              session.sendClientContent({ turns, turnComplete: true });
+            })
+            .catch((err) => {
+              lastErrMsg =
+                err instanceof Error ? err.message : "Failed to connect";
+              done(false);
+            });
         });
 
-        session.sendClientContent({ turns, turnComplete: true });
-      } catch (err) {
-        sendEvent("error", {
-          message: err instanceof Error ? err.message : "Failed to connect",
-        });
-        finish();
+        if (ok) {
+          sendEvent("done", { ok: true });
+          finish();
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 400));
       }
+
+      sendEvent("error", { message: lastErrMsg });
+      finish();
     },
   });
 

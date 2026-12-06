@@ -145,10 +145,30 @@ class FaceVisionEngine:
             rows = conn.execute(
                 "SELECT id, name, age, gender, symptoms, treatment_requested, "
                 "assigned_doctor_id, visit_date, notes, photo_url, face_vector "
-                "FROM patients WHERE face_vector IS NOT NULL ORDER BY created_at DESC"
+                "FROM patients ORDER BY created_at DESC"
             ).fetchall()
             for r in rows:
                 blob = r["face_vector"]
+                if not blob and r["photo_url"] and str(r["photo_url"]).startswith("/patient-photos/"):
+                    disk_path = os.path.join(
+                        "dashboard", "public", str(r["photo_url"]).lstrip("/")
+                    )
+                    if os.path.isfile(disk_path):
+                        ref_img = cv2.imread(disk_path)
+                        if ref_img is not None:
+                            rh, rw = ref_img.shape[:2]
+                            self._detector.setInputSize((rw, rh))
+                            _rok, rfaces = self._detector.detect(ref_img)
+                            if rfaces is not None and len(rfaces) > 0:
+                                rbest = max(rfaces, key=lambda f: float(f[2]) * float(f[3]))
+                                raligned = self._recognizer.alignCrop(ref_img, rbest)
+                                rfeat = self._recognizer.feature(raligned).astype(np.float32)
+                                blob = rfeat.tobytes()
+                                conn.execute(
+                                    "UPDATE patients SET face_vector = ? WHERE id = ?",
+                                    (blob, r["id"]),
+                                )
+                                conn.commit()
                 if not blob:
                     continue
                 stored_feat = np.frombuffer(blob, dtype=np.float32).reshape(1, -1)
@@ -176,7 +196,7 @@ class FaceVisionEngine:
         finally:
             conn.close()
 
-        if best_patient and best_score >= 0.38:
+        if best_patient and best_score >= 0.34:
             return {
                 "face_detected": True,
                 "recognized": True,
