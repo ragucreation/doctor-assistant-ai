@@ -931,7 +931,7 @@
     </div>
   </div>
 
-  <div id="loading-badge">Loading 3D Avatar (lara.vrm)...</div>
+  <div id="loading-badge">Loading 3D Avatar...</div>
 
   <!-- Bottom-Center Subtitle Pill & Start Speaking Button -->
   <div class="overlay-bottom">
@@ -1139,6 +1139,8 @@
     scene.add(fillLight);
 
     let currentVrm = null;
+    let currentGlbModel = null;
+    let glbBaseY = 0;
     let mixer = null;
     const animActions = {};
     let currentAction = null;
@@ -1292,33 +1294,71 @@
       if (rightForearm) rightForearm.rotation.z = 0.15;
     }
 
+    const avatarParam = new URLSearchParams(window.location.search).get("avatar");
+    const avatarUrl = avatarParam === "lara" ? "/lara.vrm" : "/elizabeth_female_3_d_character.glb";
+
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
     loader.load(
-      "/lara.vrm",
+      avatarUrl,
       (gltf) => {
         const vrm = gltf.userData.vrm;
-        VRMUtils.removeUnnecessaryVertices(gltf.scene);
-        VRMUtils.removeUnnecessaryJoints(gltf.scene);
-        vrm.scene.rotation.y = Math.PI;
-        if (vrm.meta?.metaVersion === "1") vrm.scene.rotation.y = 0;
-        poseNaturalArms(vrm);
-        scene.add(vrm.scene);
-        currentVrm = vrm;
-        loadingBadge.style.display = "none";
-        loadMixamoAnimations(vrm);
+        if (vrm) {
+          VRMUtils.removeUnnecessaryVertices(gltf.scene);
+          VRMUtils.removeUnnecessaryJoints(gltf.scene);
+          vrm.scene.rotation.y = Math.PI;
+          if (vrm.meta?.metaVersion === "1") vrm.scene.rotation.y = 0;
+          poseNaturalArms(vrm);
+          scene.add(vrm.scene);
+          currentVrm = vrm;
+          loadingBadge.style.display = "none";
+          loadMixamoAnimations(vrm);
 
-        const headNode = vrm.humanoid?.getNormalizedBoneNode("head");
-        if (headNode) {
-          const headPos = new THREE.Vector3();
-          headNode.getWorldPosition(headPos);
-          const isPortrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.85;
-          camera.fov = isPortrait ? 32 : 28;
-          camera.updateProjectionMatrix();
-          camera.position.set(0, headPos.y - (isPortrait ? 0.18 : 0.14), isPortrait ? 1.85 : 1.48);
-          camera.lookAt(0, headPos.y - (isPortrait ? 0.18 : 0.14), 0);
+          const headNode = vrm.humanoid?.getNormalizedBoneNode("head");
+          if (headNode) {
+            const headPos = new THREE.Vector3();
+            headNode.getWorldPosition(headPos);
+            const isPortrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.85;
+            camera.fov = isPortrait ? 32 : 28;
+            camera.updateProjectionMatrix();
+            camera.position.set(0, headPos.y - (isPortrait ? 0.18 : 0.14), isPortrait ? 1.85 : 1.48);
+            camera.lookAt(0, headPos.y - (isPortrait ? 0.18 : 0.14), 0);
+          }
+          return;
         }
+
+        // Standard GLB character (e.g. elizabeth_female_3_d_character.glb)
+        const model = gltf.scene;
+        const rawBox = new THREE.Box3().setFromObject(model);
+        const rawSize = new THREE.Vector3();
+        rawBox.getSize(rawSize);
+        const targetHeight = 1.65;
+        const scale = rawSize.y > 0.001 ? targetHeight / rawSize.y : 1;
+        model.scale.setScalar(scale);
+
+        const scaledBox = new THREE.Box3().setFromObject(model);
+        const scaledCenter = new THREE.Vector3();
+        scaledBox.getCenter(scaledCenter);
+        model.position.set(-scaledCenter.x, -scaledBox.min.y, -scaledCenter.z);
+        glbBaseY = model.position.y;
+
+        scene.add(model);
+        currentGlbModel = model;
+        loadingBadge.style.display = "none";
+
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(model);
+          const action = mixer.clipAction(gltf.animations[0]);
+          action.play();
+        }
+
+        const isPortrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.85;
+        camera.fov = isPortrait ? 32 : 28;
+        camera.updateProjectionMatrix();
+        const focusY = targetHeight * (isPortrait ? 0.75 : 0.78);
+        camera.position.set(0, focusY, isPortrait ? 1.85 : 1.48);
+        camera.lookAt(0, focusY, 0);
       },
       (progress) => {
         if (progress.total > 0) {
@@ -1327,8 +1367,8 @@
         }
       },
       (err) => {
-        console.error("VRM load error:", err);
-        loadingBadge.textContent = "Could not load lara.vrm";
+        console.error("Avatar load error:", err);
+        loadingBadge.textContent = `Could not load ${avatarUrl.replace(/^\//, "")}`;
       }
     );
 
@@ -1531,6 +1571,18 @@
         }
 
         currentVrm.update(dt);
+      } else if (currentGlbModel) {
+        if (mixer) {
+          mixer.update(dt);
+        }
+        const { level } = getAudioMetrics();
+        const breathY = Math.sin(elapsed * 1.6) * 0.004;
+        const idleYaw = Math.sin(elapsed * 0.7) * 0.025;
+        const speakNod = isSpeaking ? Math.sin(elapsed * 5.2) * 0.015 * (0.35 + level) : 0;
+        const speakSway = isSpeaking ? Math.sin(elapsed * 2.4) * 0.02 * (0.35 + level) : 0;
+        currentGlbModel.position.y = glbBaseY + breathY;
+        currentGlbModel.rotation.y = idleYaw + speakSway;
+        currentGlbModel.rotation.x = speakNod;
       }
 
       renderer.render(scene, camera);
