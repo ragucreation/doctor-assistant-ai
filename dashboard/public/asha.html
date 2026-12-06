@@ -303,6 +303,91 @@
       background: rgba(255, 255, 255, 0.95);
     }
 
+    /* Top-right Avatar Picker Popover */
+    #avatar-picker-popover {
+      position: fixed;
+      top: 68px;
+      right: 24px;
+      z-index: 35;
+      width: 248px;
+      padding: 10px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #avatar-picker-popover.open {
+      display: flex;
+    }
+
+    .avatar-picker-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      padding: 4px 6px 2px;
+    }
+
+    .avatar-choice-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .avatar-choice-btn:hover {
+      border-color: #0d9488;
+      background: #f0fdfa;
+    }
+
+    .avatar-choice-btn.selected {
+      border-color: #0f766e;
+      background: #f0fdfa;
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+    }
+
+    .avatar-choice-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .avatar-choice-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    .avatar-choice-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #ffffff;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .avatar-choice-btn.selected .avatar-choice-badge {
+      display: inline-block;
+    }
+
     #loading-badge {
       position: fixed;
       top: 50%;
@@ -1027,8 +1112,15 @@
     </span>
   </div>
 
-  <!-- Top-Right 4 Glass Icon Buttons (Language, Admin, Settings, Fullscreen) -->
+  <!-- Top-Right Glass Icon Buttons (Avatar, Language, Admin, Settings, Fullscreen) -->
   <div id="top-right-actions">
+    <button id="avatar-picker-btn" class="icon-glass-btn" title="Switch Avatar" aria-label="Switch Avatar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+    </button>
     <button id="lang-quick-btn" class="icon-glass-btn" title="Switch Language" aria-label="Switch Language">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round">
@@ -1066,6 +1158,25 @@
         <path d="M3 16v3a2 2 0 0 0 2 2h3" />
         <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
       </svg>
+    </button>
+  </div>
+
+  <!-- Avatar Switcher Popover -->
+  <div id="avatar-picker-popover" role="dialog" aria-label="Choose Avatar">
+    <div class="avatar-picker-title">Choose Receptionist Avatar</div>
+    <button type="button" class="avatar-choice-btn" data-avatar-id="asha-gif">
+      <div>
+        <div class="avatar-choice-name">Asha (Animated GIF)</div>
+        <div class="avatar-choice-sub">Context-aware looping GIFs</div>
+      </div>
+      <span class="avatar-choice-badge">Selected</span>
+    </button>
+    <button type="button" class="avatar-choice-btn" data-avatar-id="lara">
+      <div>
+        <div class="avatar-choice-name">Lara (3D VRM)</div>
+        <div class="avatar-choice-sub">3D humanoid with lip sync</div>
+      </div>
+      <span class="avatar-choice-badge">Selected</span>
     </button>
   </div>
 
@@ -1509,7 +1620,51 @@
 
     const gifStage = document.getElementById("gif-stage");
     const gifAvatarImg = document.getElementById("gif-avatar");
+    const avatarPickerBtn = document.getElementById("avatar-picker-btn");
+    const avatarPickerPopover = document.getElementById("avatar-picker-popover");
+    const avatarChoiceBtns = document.querySelectorAll(".avatar-choice-btn");
     let useGifAvatar = false;
+
+    function updateAvatarPickerSelection(id) {
+      avatarChoiceBtns.forEach((btn) => {
+        btn.classList.toggle("selected", btn.getAttribute("data-avatar-id") === id);
+      });
+    }
+
+    avatarPickerBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      avatarPickerPopover?.classList.toggle("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (
+        avatarPickerPopover?.classList.contains("open") &&
+        !avatarPickerPopover.contains(e.target) &&
+        !avatarPickerBtn?.contains(e.target)
+      ) {
+        avatarPickerPopover.classList.remove("open");
+      }
+    });
+
+    avatarChoiceBtns.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const chosenId = btn.getAttribute("data-avatar-id");
+        if (!chosenId) return;
+        updateAvatarPickerSelection(chosenId);
+        localStorage.setItem("meddesk_selected_avatar", chosenId);
+        try {
+          await fetch("/api/settings/avatar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ avatarId: chosenId }),
+          });
+        } catch {}
+        avatarPickerPopover?.classList.remove("open");
+        const url = new URL(window.location.href);
+        url.searchParams.set("avatar", chosenId);
+        window.location.href = url.toString();
+      });
+    });
     let currentGifKey = "idle";
     let gifOverrideKey = null;
     let lastAssistantText = "";
@@ -1583,6 +1738,7 @@
     async function resolveSelectedAvatarUrl() {
       const avatarParam = new URLSearchParams(window.location.search).get("avatar");
       if (avatarParam && AVATAR_URLS[avatarParam]) {
+        updateAvatarPickerSelection(avatarParam);
         return AVATAR_URLS[avatarParam];
       }
       try {
@@ -1591,14 +1747,17 @@
           const data = await res.json();
           if (data?.avatarId && AVATAR_URLS[data.avatarId]) {
             localStorage.setItem("meddesk_selected_avatar", data.avatarId);
+            updateAvatarPickerSelection(data.avatarId);
             return AVATAR_URLS[data.avatarId];
           }
         }
       } catch { }
       const localChoice = localStorage.getItem("meddesk_selected_avatar");
       if (localChoice && AVATAR_URLS[localChoice]) {
+        updateAvatarPickerSelection(localChoice);
         return AVATAR_URLS[localChoice];
       }
+      updateAvatarPickerSelection("asha-gif");
       return AVATAR_URLS["asha-gif"];
     }
 
@@ -2210,6 +2369,10 @@
             } else if (payload.name === "book_appointment" && payload.result?.token) {
               const r = payload.result;
               showDoctorProfile(r);
+              if (r.symptoms && activePatientRecord) {
+                activePatientRecord.symptoms = r.symptoms;
+                ptDetails.textContent = `Updated problem: ${r.symptoms}`;
+              }
               tokenBanner.style.display = "block";
               tokenBanner.textContent = `Token ${r.token} Â· ${r.doctor_name} (${r.specialty}) Â· ${r.floor}, ${r.room}`;
               consultationCompleted = true;
@@ -2291,7 +2454,7 @@
       if (conversationActive) return;
       if (activePatientRecord) {
         startConsultationWithGreeting(
-          `(Returning patient ${activePatientRecord.name} just arrived. Greet them in Tanglish, confirm their photo/identity, and read out their previous visit details from patient_record.)`,
+          `(Returning patient ${activePatientRecord.name} just arrived. Greet them by name in Tanglish, mention their previous problem "${activePatientRecord.symptoms || ""}", skip asking name/age/weight/gender, and ask what NEW health problem they have today.)`,
           true
         );
       } else {
@@ -2400,7 +2563,7 @@
           patientCard.style.cursor = "pointer";
 
           startConsultationWithGreeting(
-            `(Returning patient ${pt.name} just arrived in front of the camera stand. Greet them in Tanglish, confirm their photo/identity, and read out their previous visit details from patient_record.)`,
+            `(Returning patient ${pt.name} just arrived in front of the camera stand. Greet them by name in Tanglish, mention their previous problem "${pt.symptoms || ""}", skip asking name/age/weight/gender, and ask what NEW health problem they have today.)`,
             true
           );
         } else {

@@ -5,7 +5,7 @@ import {
   type FunctionDeclaration,
   type LiveServerMessage,
 } from "@google/genai";
-import { createPatient, listDoctors } from "@/lib/db";
+import { createPatient, listDoctors, updatePatientById } from "@/lib/db";
 
 const DEFAULT_MODEL =
   process.env.GEMINI_LIVE_MODEL?.trim() || "gemini-3.1-flash-live-preview";
@@ -51,6 +51,13 @@ CONTEXT YOU RECEIVE
 - detected_gender_from_photo: ${detectedGender}
 
 STEP 1 - GREETING AND STRICT INTAKE ORDER (NEVER CHANGE THIS ORDER)
+If patient_record is NOT null (RETURNING PATIENT detected by camera):
+- Greet the patient by their name from patient_record, and briefly mention their previous problem/visit (patient_record.symptoms).
+- Example: "Vanakkam <name>! Thirumba vandhadhukku romba sandhosham. Pona thadava <previous_symptoms>-kaga vandhirundheenga. Ippo ungalukku pudhusa enna problem irukku?"
+- DO NOT ask Name, Age, Weight, or Gender again—reuse them from patient_record.
+- Wait for their NEW health problem, then go straight to STEP 3 using their NEW symptoms (never reuse the old symptoms unless they say it is the exact same problem).
+
+If patient_record is null (NEW PATIENT):
 Greet the patient warmly in Tanglish, and immediately ask Question 1.
 You MUST collect the details in this EXACT order, ONE question at a time, NEVER skipping ahead or mixing the order:
 1. First, Name: "Vanakkam! Unga full name enna?"
@@ -315,28 +322,68 @@ export async function POST(request: Request) {
           ? "Female"
           : "Other";
 
-      const created = await createPatient({
-        name: String(args.patient_name || "Walk-in Patient"),
-        age: Math.max(0, Number(args.age) || 0),
-        gender,
-        phone: "Walk-in",
-        visitType: "Walk-in",
-        symptoms: String(args.symptoms || "General consultation"),
-        treatmentRequested: String(args.treatment_requested || doc.specialty),
-        assignedDoctorId: doc.id,
-        status: "Waiting",
-        notes: args.weight ? `Weight: ${args.weight}` : undefined,
-        photoUrl:
-          body.captured_photo_url ||
-          (body.patient_record?.photo_url as string | undefined) ||
-          "",
-      });
+      const existingId =
+        typeof body.patient_record?.id === "string"
+          ? body.patient_record.id.trim()
+          : "";
+      const newSymptoms = String(args.symptoms || "General consultation");
+      const newTreatment = String(args.treatment_requested || doc.specialty);
+      const photoUrl =
+        body.captured_photo_url ||
+        (body.patient_record?.photo_url as string | undefined) ||
+        "";
+      const notes = args.weight
+        ? `Weight: ${args.weight}`
+        : typeof body.patient_record?.notes === "string"
+          ? body.patient_record.notes
+          : undefined;
 
-      const token = `T-${created.id.replace("PT-", "")}`;
+      const updatedExisting = existingId
+        ? await updatePatientById(existingId, {
+            name: String(
+              args.patient_name ||
+                body.patient_record?.name ||
+                "Walk-in Patient"
+            ),
+            age: Math.max(
+              0,
+              Number(args.age ?? body.patient_record?.age) || 0
+            ),
+            gender,
+            visitType: "Appointment",
+            symptoms: newSymptoms,
+            treatmentRequested: newTreatment,
+            assignedDoctorId: doc.id,
+            status: "Waiting",
+            notes,
+            photoUrl,
+          })
+        : null;
+
+      const savedPatient =
+        updatedExisting ??
+        (await createPatient({
+          name: String(args.patient_name || "Walk-in Patient"),
+          age: Math.max(0, Number(args.age) || 0),
+          gender,
+          phone: "Walk-in",
+          visitType: "Walk-in",
+          symptoms: newSymptoms,
+          treatmentRequested: newTreatment,
+          assignedDoctorId: doc.id,
+          status: "Waiting",
+          notes,
+          photoUrl,
+        }));
+
+      const token = `T-${savedPatient.id.replace("PT-", "")}`;
       return {
-        status: "registered_and_token_issued",
-        patient_id: created.id,
+        status: updatedExisting
+          ? "updated_and_token_issued"
+          : "registered_and_token_issued",
+        patient_id: savedPatient.id,
         token,
+        symptoms: savedPatient.symptoms,
         ...mapDoc(doc),
         doctor_name: doc.name,
       };
