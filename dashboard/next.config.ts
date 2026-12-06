@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/**/*": ["./db/*.sql"] },
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    return [{ source: "/", destination: "/asha.html" }];
+  },
   turbopack: {
     rules: {
       "*.css": {

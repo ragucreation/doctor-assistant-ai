@@ -1,0 +1,2001 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunrise Hospital â€” AI Receptionist</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #0f172a;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(209, 250, 229, 0.85) 0%, transparent 45%),
+        radial-gradient(circle at 82% 28%, rgba(224, 231, 255, 0.85) 0%, transparent 48%),
+        radial-gradient(circle at 52% 88%, rgba(167, 243, 208, 0.7) 0%, transparent 50%),
+        linear-gradient(135deg, #f5f3ff 0%, #ecfdf5 48%, #e0f2fe 100%);
+      position: relative;
+    }
+
+    /* Flowing silk wave background + floating ambient particles */
+    .bg-waves {
+      position: fixed;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.9;
+      animation: waveDrift 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes waveDrift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-1.5%, 1.2%, 0) scale(1.03); }
+      100% { transform: translate3d(1.5%, -1%, 0) scale(1.01); }
+    }
+
+    .bg-orbs {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(28px);
+      opacity: 0.55;
+      animation: orbFloat 12s ease-in-out infinite alternate;
+    }
+
+    .bg-orb.o1 { width: 260px; height: 260px; background: #a7f3d0; top: 8%; left: 12%; animation-duration: 13s; }
+    .bg-orb.o2 { width: 300px; height: 300px; background: #ddd6fe; top: 18%; right: 10%; animation-duration: 16s; animation-delay: -4s; }
+    .bg-orb.o3 { width: 240px; height: 240px; background: #bae6fd; bottom: 10%; left: 38%; animation-duration: 11s; animation-delay: -7s; }
+
+    @keyframes orbFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(32px, -28px, 0) scale(1.12); }
+    }
+
+    /* Glowing halo ring behind the 3D avatar */
+    .avatar-halo {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(56vh, 470px);
+      height: min(56vh, 470px);
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      background: radial-gradient(circle, rgba(255,255,255,0.32) 0%, rgba(167,243,208,0.12) 60%, transparent 75%);
+      box-shadow:
+        0 0 60px rgba(255, 255, 255, 0.9),
+        inset 0 0 45px rgba(255, 255, 255, 0.65);
+      pointer-events: none;
+      z-index: 1;
+      animation: haloBreath 4.5s ease-in-out infinite;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    @keyframes haloBreath {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.03); }
+    }
+
+    .avatar-halo.speaking {
+      border-color: rgba(45, 212, 191, 0.9);
+      box-shadow:
+        0 0 90px rgba(45, 212, 191, 0.6),
+        inset 0 0 55px rgba(255, 255, 255, 0.9);
+    }
+
+    .avatar-halo.thinking {
+      border-color: rgba(129, 140, 248, 0.85);
+      box-shadow:
+        0 0 80px rgba(129, 140, 248, 0.48),
+        inset 0 0 50px rgba(255, 255, 255, 0.8);
+    }
+
+    /* Bottom glowing pedestal ring */
+    .pedestal-ring {
+      position: fixed;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(440px, 70vw);
+      height: 54px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: radial-gradient(ellipse at center, rgba(255,255,255,0.55) 0%, rgba(196,181,253,0.18) 65%, transparent 100%);
+      box-shadow: 0 0 36px rgba(167, 139, 250, 0.35), inset 0 0 20px rgba(255,255,255,0.8);
+      pointer-events: none;
+      z-index: 1;
+      animation: pedestalPulse 3.6s ease-in-out infinite;
+    }
+
+    @keyframes pedestalPulse {
+      0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.03); }
+    }
+
+    /* Fullscreen 3D VRM Canvas */
+    #vrm-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 2;
+    }
+
+    /* Top-left Sunrise Hospital Logo + AI Receptionist label */
+    #hospital-logo {
+      position: fixed;
+      top: 18px;
+      left: 24px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    #hospital-logo img {
+      height: 44px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(15, 23, 42, 0.16);
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    /* Top-right 4 glass square-rounded icon buttons */
+    #top-right-actions {
+      position: fixed;
+      top: 18px;
+      right: 24px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-glass-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(14px);
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-glass-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    #loading-badge {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Bottom-left horizontal Camera Stand card */
+    #camera-stand {
+      position: fixed;
+      left: 24px;
+      bottom: 22px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px 10px 10px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.09);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #camera-stand.detected {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2), 0 12px 30px rgba(15, 23, 42, 0.1);
+    }
+
+    .cam-video-wrap {
+      position: relative;
+      width: 84px;
+      height: 62px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #cbd5e1;
+    }
+
+    #cam-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scaleX(-1);
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #10b981, transparent);
+      box-shadow: 0 0 8px #10b981;
+      animation: scanSweep 2.1s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scanSweep {
+      0% { top: 4%; opacity: 0.2; }
+      50% { top: 92%; opacity: 0.95; }
+      100% { top: 4%; opacity: 0.2; }
+    }
+
+    #camera-stand.detected .scan-line {
+      display: none;
+    }
+
+    #camera-stand.verifying {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28), 0 12px 30px rgba(15, 23, 42, 0.1);
+    }
+
+    .cam-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cam-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .cam-status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    .cam-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+      flex-shrink: 0;
+    }
+
+    /* Bottom-center floating pill subtitle + Start Speaking button */
+    .overlay-bottom {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(580px, calc(100vw - 440px));
+      min-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .token-banner {
+      display: none;
+      width: 100%;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(236, 253, 245, 0.94);
+      border: 1px solid #10b981;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.16);
+    }
+
+    .subtitle-pill {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px 10px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.09);
+    }
+
+    .voice-orb {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #818cf8, #6366f1, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .voice-orb span {
+      width: 2.5px;
+      height: 10px;
+      border-radius: 99px;
+      background: #ffffff;
+      transition: height 0.15s ease;
+    }
+
+    .voice-orb.active span:nth-child(1) { animation: barPulse 0.6s infinite alternate 0.0s; }
+    .voice-orb.active span:nth-child(2) { animation: barPulse 0.6s infinite alternate 0.15s; }
+    .voice-orb.active span:nth-child(3) { animation: barPulse 0.6s infinite alternate 0.3s; }
+    .voice-orb.active span:nth-child(4) { animation: barPulse 0.6s infinite alternate 0.1s; }
+
+    @keyframes barPulse {
+      from { height: 6px; }
+      to { height: 20px; }
+    }
+
+    .subtitle-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .subtitle-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: #1e293b;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+
+    .interim-text {
+      font-size: 12px;
+      color: #059669;
+      font-style: italic;
+      margin-top: 2px;
+    }
+
+    .status-badge-mini {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+
+    .status-badge-mini.speaking { color: #059669; }
+    .status-badge-mini.listening { color: #0284c7; }
+
+    button.primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 30px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.6);
+      background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 50%, #10b981 100%);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow:
+        0 10px 28px rgba(20, 184, 166, 0.42),
+        0 0 24px rgba(45, 212, 191, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 32px rgba(20, 184, 166, 0.52);
+    }
+
+    button.primary.listening {
+      background: linear-gradient(135deg, #f87171, #ef4444);
+      box-shadow: 0 10px 28px rgba(239, 68, 68, 0.36);
+    }
+
+    /* Left-side Patient Recognition & Photo Card */
+    #patient-card {
+      position: fixed;
+      left: 24px;
+      top: 90px;
+      width: 265px;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-26px) scale(0.96);
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #patient-card.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .pt-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pt-photo {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid #14b8a6;
+      background: #ecfdf5;
+      flex-shrink: 0;
+    }
+
+    .pt-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: #0f766e;
+      margin-bottom: 4px;
+    }
+
+    .pt-name { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .pt-sub { font-size: 12px; color: #0f766e; margin-top: 2px; }
+
+    .pt-details {
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      padding-top: 8px;
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    /* Right-side Doctor Profile Card */
+    #doctor-card {
+      position: fixed;
+      right: 24px;
+      top: 50%;
+      width: 280px;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-50%) translateX(28px) scale(0.96);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #doctor-card.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
+
+    .doc-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .doc-photo {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 2px solid #14b8a6;
+      background: #ecfdf5;
+      flex-shrink: 0;
+    }
+
+    .doc-name { font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.25; }
+    .doc-spec { font-size: 12px; font-weight: 600; color: #0f766e; margin-top: 2px; }
+
+    .doc-badge {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .doc-badge.busy { background: #fef3c7; color: #92400e; }
+
+    .doc-meta {
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: #334155;
+    }
+
+    .doc-meta-row { display: flex; justify-content: space-between; gap: 8px; }
+    .doc-meta-label { color: #0f766e; font-weight: 600; }
+
+    .doc-token {
+      display: none;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Settings Modal */
+    #settings-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #settings-modal.open { display: flex; }
+
+    .modal-card {
+      width: min(420px, 100%);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.98);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 { font-size: 16px; font-weight: 700; color: #0f172a; }
+
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #334155;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; font-weight: 700; color: #334155; }
+    .field select {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    /* 9:16 Mobile Portrait Responsive Layout */
+    @media (max-width: 768px) {
+      #hospital-logo {
+        top: 12px;
+        left: 12px;
+        gap: 8px;
+      }
+
+      #hospital-logo img {
+        height: 30px;
+      }
+
+      .brand-divider,
+      .brand-tag {
+        display: none;
+      }
+
+      #top-right-actions {
+        top: 12px;
+        right: 12px;
+        gap: 6px;
+      }
+
+      .icon-glass-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+
+      .avatar-halo {
+        top: 42%;
+        width: min(76vw, 44vh);
+        height: min(76vw, 44vh);
+      }
+
+      .pedestal-ring {
+        bottom: 136px;
+        width: 72vw;
+        height: 38px;
+      }
+
+      #camera-stand {
+        top: 56px;
+        left: 12px;
+        bottom: auto;
+        padding: 6px 10px 6px 6px;
+        gap: 8px;
+        border-radius: 14px;
+      }
+
+      .cam-video-wrap {
+        width: 54px;
+        height: 40px;
+        border-radius: 9px;
+      }
+
+      .cam-title {
+        font-size: 11px;
+      }
+
+      .cam-status-row {
+        font-size: 10px;
+      }
+
+      #patient-card {
+        top: 118px;
+        left: 12px;
+        width: min(230px, calc(100vw - 24px));
+        padding: 10px 12px;
+        border-radius: 16px;
+        gap: 6px;
+      }
+
+      .pt-photo {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+      }
+
+      #doctor-card {
+        top: auto;
+        bottom: 146px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+        padding: 12px 14px;
+        border-radius: 16px;
+        gap: 8px;
+        transform: translateY(16px) scale(0.96);
+      }
+
+      #doctor-card.visible {
+        transform: translateY(0) scale(1);
+      }
+
+      .doc-photo {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+      }
+
+      .overlay-bottom {
+        bottom: 14px;
+        width: calc(100vw - 24px);
+        min-width: 0;
+        gap: 10px;
+      }
+
+      .subtitle-pill {
+        padding: 8px 14px 8px 10px;
+        gap: 10px;
+      }
+
+      .voice-orb {
+        width: 32px;
+        height: 32px;
+      }
+
+      .subtitle-text {
+        font-size: 13px;
+      }
+
+      button.primary {
+        padding: 11px 24px;
+        font-size: 13px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.0/lib/three-vrm.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Ambient floating orbs -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="bg-orb o1"></div>
+    <div class="bg-orb o2"></div>
+    <div class="bg-orb o3"></div>
+  </div>
+
+  <!-- Flowing ethereal waves -->
+  <svg class="bg-waves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="w1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#a7f3d0" stop-opacity="0.22" />
+      </linearGradient>
+      <linearGradient id="w2" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ddd6fe" stop-opacity="0.35" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.45" />
+      </linearGradient>
+    </defs>
+    <path d="M0,260 C320,160 540,420 920,280 C1180,185 1330,120 1440,180 L1440,900 L0,900 Z" fill="url(#w1)" />
+    <path d="M0,540 C280,430 620,680 980,520 C1220,415 1350,490 1440,450 L1440,900 L0,900 Z" fill="url(#w2)" />
+    <path d="M0,340 Q420,140 840,360 T1440,290" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" />
+  </svg>
+
+  <div id="avatar-halo" class="avatar-halo"></div>
+  <div class="pedestal-ring"></div>
+  <canvas id="vrm-canvas"></canvas>
+
+  <!-- Top-Left Sunrise Hospital Logo + AI Receptionist -->
+  <div id="hospital-logo">
+    <img src="/static/sunrise-logo.png" alt="Sunrise Hospital" />
+    <span class="brand-divider"></span>
+    <span class="brand-tag">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="#6366f1">
+        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+      </svg>
+      AI Receptionist
+    </span>
+  </div>
+
+  <!-- Top-Right 4 Glass Icon Buttons (Language, Admin, Settings, Fullscreen) -->
+  <div id="top-right-actions">
+    <button id="lang-quick-btn" class="icon-glass-btn" title="Switch Language" aria-label="Switch Language">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" />
+      </svg>
+    </button>
+    <a id="admin-btn" class="icon-glass-btn" href="/login?fresh=1" target="_blank" rel="noopener noreferrer" title="Admin Sign In" aria-label="Admin Sign In">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+        <path d="M7.5 17a5.5 5.5 0 0 1 9 0"></path>
+      </svg>
+    </a>
+    <button id="settings-btn" class="icon-glass-btn" title="Settings" aria-label="Settings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+    <button id="fullscreen-btn" class="icon-glass-btn" title="Fullscreen" aria-label="Fullscreen">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Left-Side Patient Photo & Details Card -->
+  <aside id="patient-card" aria-label="Patient Identity">
+    <div class="pt-header">
+      <img id="pt-photo" class="pt-photo" src="" alt="Patient Photo" />
+      <div>
+        <span id="pt-badge" class="pt-badge">New Patient</span>
+        <div id="pt-name" class="pt-name">Scanning...</div>
+        <div id="pt-sub" class="pt-sub"></div>
+      </div>
+    </div>
+    <div id="pt-details" class="pt-details"></div>
+  </aside>
+
+  <!-- Right-Side Suggested Doctor Profile Card -->
+  <aside id="doctor-card" aria-label="Suggested Doctor Profile">
+    <div class="doc-header">
+      <img id="doc-photo" class="doc-photo" src="/doctors/DOC001.jpg" alt="Doctor Photo" />
+      <div>
+        <div id="doc-name" class="doc-name">Dr. Aravind Kumar</div>
+        <div id="doc-spec" class="doc-spec">General Physician</div>
+        <span id="doc-badge" class="doc-badge">Available</span>
+      </div>
+    </div>
+    <div class="doc-meta">
+      <div class="doc-meta-row">
+        <span class="doc-meta-label">Floor</span>
+        <span id="doc-floor">1st Floor</span>
+      </div>
+      <div class="doc-meta-row">
+        <span class="doc-meta-label">Room</span>
+        <span id="doc-room">Room 101</span>
+      </div>
+      <div style="font-size: 11px; color: #475569; line-height: 1.4;" id="doc-address">
+        Main Outpatient Wing, 1st Floor, Room 101
+      </div>
+    </div>
+    <div id="doc-token" class="doc-token"></div>
+  </aside>
+
+  <!-- Bottom-Left Camera Stand Card -->
+  <div id="camera-stand">
+    <div class="cam-video-wrap">
+      <video id="cam-video" autoplay playsinline muted></video>
+      <div class="scan-line"></div>
+    </div>
+    <div class="cam-info">
+      <div class="cam-title">Camera Stand</div>
+      <div class="cam-status-row">
+        <span class="cam-dot"></span>
+        <span id="cam-status">Scanning...</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading-badge">Loading 3D Avatar (lara.vrm)...</div>
+
+  <!-- Bottom-Center Subtitle Pill & Start Speaking Button -->
+  <div class="overlay-bottom">
+    <div id="token-banner" class="token-banner"></div>
+
+    <div class="subtitle-pill">
+      <div id="voice-orb" class="voice-orb">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="subtitle-body">
+        <div id="subtitle-text" class="subtitle-text">
+          Tap "Start Speaking" to talk with Asha.
+        </div>
+        <div id="interim-text" class="interim-text"></div>
+      </div>
+      <div id="status-pill" class="status-badge-mini">Ready</div>
+    </div>
+
+    <button id="mic-btn" class="primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+        <line x1="12" x2="12" y1="19" y2="22" />
+      </svg>
+      <span id="mic-btn-label">Start Speaking</span>
+    </button>
+  </div>
+
+  <!-- Settings Modal: Models, Voices, Languages -->
+  <div id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button id="close-settings-btn" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="field">
+        <label for="model-select">Gemini Live Model</label>
+        <select id="model-select">
+          <option value="gemini-3.1-flash-live-preview">gemini-3.1-flash-live-preview</option>
+          <option value="gemini-3.8-live">gemini-3.8-live</option>
+          <option value="gemini-4-live">gemini-4-live</option>
+          <option value="gemini-2.5-flash-native-audio-latest">gemini-2.5-flash-native-audio-latest</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="voice-select">Voice (Gemini Omni Live TTS)</label>
+        <select id="voice-select">
+          <option value="Kore">Kore (Clear, balanced)</option>
+          <option value="Zephyr">Zephyr (Bright, friendly)</option>
+          <option value="Aoede">Aoede (Warm, conversational)</option>
+          <option value="Puck">Puck (Upbeat, expressive)</option>
+          <option value="Orus">Orus (Firm, grounded)</option>
+          <option value="Charon">Charon (Deep, calm)</option>
+          <option value="Fenrir">Fenrir (Energetic)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="stt-lang">Speech Language (Google Web STT)</label>
+        <select id="stt-lang">
+          <option value="ta-IN">Tamil / Tanglish (ta-IN)</option>
+          <option value="en-IN">Indian English (en-IN)</option>
+          <option value="en-US">English (en-US)</option>
+          <option value="hi-IN">Hindi (hi-IN)</option>
+        </select>
+      </div>
+
+      <button id="save-settings-btn" class="primary" style="width: 100%; justify-content: center; margin-top: 4px;">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+    import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+
+    const canvas = document.getElementById("vrm-canvas");
+    const avatarHalo = document.getElementById("avatar-halo");
+    const loadingBadge = document.getElementById("loading-badge");
+    const statusPill = document.getElementById("status-pill");
+    const voiceOrb = document.getElementById("voice-orb");
+    const subtitleText = document.getElementById("subtitle-text");
+    const interimText = document.getElementById("interim-text");
+    const tokenBanner = document.getElementById("token-banner");
+    const micBtn = document.getElementById("mic-btn");
+    const micBtnLabel = document.getElementById("mic-btn-label");
+
+    const patientCard = document.getElementById("patient-card");
+    const ptPhoto = document.getElementById("pt-photo");
+    const ptBadge = document.getElementById("pt-badge");
+    const ptName = document.getElementById("pt-name");
+    const ptSub = document.getElementById("pt-sub");
+    const ptDetails = document.getElementById("pt-details");
+    const cameraStand = document.getElementById("camera-stand");
+    const camVideo = document.getElementById("cam-video");
+    const camStatus = document.getElementById("cam-status");
+
+    const doctorCard = document.getElementById("doctor-card");
+    const docPhoto = document.getElementById("doc-photo");
+    const docName = document.getElementById("doc-name");
+    const docSpec = document.getElementById("doc-spec");
+    const docBadge = document.getElementById("doc-badge");
+    const docFloor = document.getElementById("doc-floor");
+    const docRoom = document.getElementById("doc-room");
+    const docAddress = document.getElementById("doc-address");
+    const docToken = document.getElementById("doc-token");
+
+    const langQuickBtn = document.getElementById("lang-quick-btn");
+    const fullscreenBtn = document.getElementById("fullscreen-btn");
+    const settingsBtn = document.getElementById("settings-btn");
+    const settingsModal = document.getElementById("settings-modal");
+    const closeSettingsBtn = document.getElementById("close-settings-btn");
+    const saveSettingsBtn = document.getElementById("save-settings-btn");
+    const modelSelect = document.getElementById("model-select");
+    const voiceSelect = document.getElementById("voice-select");
+    const sttLangSelect = document.getElementById("stt-lang");
+
+    let activeTempPhotoId = null;
+    let activePatientRecord = null;
+    let scanPausedUntil = 0;
+    let consecutiveFaceFrames = 0;
+    let consultationCompleted = false;
+    let resetTimer = null;
+    let greetingUntil = 0;
+
+    settingsBtn.addEventListener("click", () => settingsModal.classList.add("open"));
+    langQuickBtn.addEventListener("click", () => settingsModal.classList.add("open"));
+    closeSettingsBtn.addEventListener("click", () => settingsModal.classList.remove("open"));
+    saveSettingsBtn.addEventListener("click", () => settingsModal.classList.remove("open"));
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove("open");
+    });
+    fullscreenBtn.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    function showDoctorProfile(doc) {
+      if (!doc) return;
+      const name = doc.doctor_name || doc.name;
+      if (!name) return;
+      docName.textContent = name;
+      docSpec.textContent = doc.specialty
+        ? doc.department
+          ? `${doc.specialty} Â· ${doc.department}`
+          : doc.specialty
+        : "";
+      const avail = doc.availability || (doc.available_now ? "Available" : "In Consultation");
+      docBadge.textContent = avail;
+      docBadge.className = avail === "Available" ? "doc-badge" : "doc-badge busy";
+      docFloor.textContent = doc.floor || "-";
+      docRoom.textContent = doc.room || "-";
+      docAddress.textContent = doc.address || "";
+      if (doc.photo_url) {
+        docPhoto.src = doc.photo_url;
+      } else if (doc.doctor_id) {
+        docPhoto.src = `/doctors/${doc.doctor_id}.jpg`;
+      }
+      if (doc.token) {
+        docToken.style.display = "block";
+        docToken.textContent = `Token: ${doc.token}`;
+      }
+      doctorCard.classList.add("visible");
+    }
+
+    // ---------- Three.js + VRM Scene ----------
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      28,
+      window.innerWidth / Math.max(1, window.innerHeight),
+      0.1,
+      20
+    );
+    camera.position.set(0, 1.35, 1.45);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xf5f5f4, 1.15);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(1.0, 1.8, 2.0);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xfff8f0, 0.45);
+    fillLight.position.set(-1.5, 1.2, 1.5);
+    scene.add(fillLight);
+
+    let currentVrm = null;
+    let mixer = null;
+    const animActions = {};
+    let currentAction = null;
+    let oneShotTimer = null;
+
+    const MIXAMO_VRM_RIG_MAP = {
+      mixamorigHips: "hips",
+      mixamorigSpine: "spine",
+      mixamorigSpine1: "chest",
+      mixamorigSpine2: "upperChest",
+      mixamorigNeck: "neck",
+      mixamorigHead: "head",
+      mixamorigLeftShoulder: "leftShoulder",
+      mixamorigLeftArm: "leftUpperArm",
+      mixamorigLeftForeArm: "leftLowerArm",
+      mixamorigLeftHand: "leftHand",
+      mixamorigRightShoulder: "rightShoulder",
+      mixamorigRightArm: "rightUpperArm",
+      mixamorigRightForeArm: "rightLowerArm",
+      mixamorigRightHand: "rightHand",
+      mixamorigLeftUpLeg: "leftUpperLeg",
+      mixamorigLeftLeg: "leftLowerLeg",
+      mixamorigLeftFoot: "leftFoot",
+      mixamorigLeftToeBase: "leftToes",
+      mixamorigRightUpLeg: "rightUpperLeg",
+      mixamorigRightLeg: "rightLowerLeg",
+      mixamorigRightFoot: "rightFoot",
+      mixamorigRightToeBase: "rightToes",
+    };
+
+    function retargetMixamoClip(fbxAsset, vrm) {
+      const clip = THREE.AnimationClip.findByName(fbxAsset.animations, "mixamo.com") || fbxAsset.animations[0];
+      if (!clip) return null;
+
+      const tracks = [];
+      const restRotationInverse = new THREE.Quaternion();
+      const parentRestWorldRotation = new THREE.Quaternion();
+      const _quatA = new THREE.Quaternion();
+      const isVrm0 = vrm.meta?.metaVersion !== "1";
+
+      clip.tracks.forEach((track) => {
+        const trackSplitted = track.name.split(".");
+        const mixamoRigName = trackSplitted[0];
+        const vrmBoneName = MIXAMO_VRM_RIG_MAP[mixamoRigName];
+        const vrmNodeName = vrm.humanoid?.getNormalizedBoneNode(vrmBoneName)?.name;
+        const mixamoRigNode = fbxAsset.getObjectByName(mixamoRigName);
+
+        if (vrmNodeName && mixamoRigNode && trackSplitted[1] === "quaternion") {
+          const propertyName = trackSplitted[1];
+          mixamoRigNode.getWorldQuaternion(restRotationInverse).invert();
+          if (mixamoRigNode.parent) {
+            mixamoRigNode.parent.getWorldQuaternion(parentRestWorldRotation);
+          } else {
+            parentRestWorldRotation.identity();
+          }
+
+          const flatQuaternion = track.values.slice();
+          for (let i = 0; i < flatQuaternion.length; i += 4) {
+            _quatA.fromArray(flatQuaternion, i);
+            _quatA.premultiply(parentRestWorldRotation).multiply(restRotationInverse);
+            _quatA.toArray(flatQuaternion, i);
+          }
+
+          tracks.push(
+            new THREE.QuaternionKeyframeTrack(
+              `${vrmNodeName}.${propertyName}`,
+              track.times,
+              flatQuaternion.map((v, i) => (isVrm0 && i % 2 === 0 ? -v : v))
+            )
+          );
+        }
+      });
+
+      return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+    }
+
+    function playAnim(name, loopOnce = false, fadeSec = 0.35) {
+      const next = animActions[name];
+      if (!next || next === currentAction) return;
+      clearTimeout(oneShotTimer);
+
+      if (loopOnce) {
+        next.reset();
+        next.setLoop(THREE.LoopOnce, 1);
+        next.clampWhenFinished = true;
+      } else {
+        next.reset();
+        next.setLoop(THREE.LoopRepeat, Infinity);
+      }
+
+      next.play();
+      if (currentAction) {
+        currentAction.crossFadeTo(next, fadeSec, true);
+      }
+      currentAction = next;
+
+      if (loopOnce) {
+        const durMs = Math.max(1200, next.getClip().duration * 1000 - fadeSec * 1000);
+        oneShotTimer = setTimeout(() => {
+          playAnim("idle", false, 0.45);
+        }, durMs);
+      }
+    }
+
+    async function loadMixamoAnimations(vrm) {
+      mixer = new THREE.AnimationMixer(vrm.scene);
+      const fbxLoader = new FBXLoader();
+      const files = {
+        idle: "/animations/Standing%20Idle.fbx",
+        greeting: "/animations/Standing%20Greeting.fbx",
+        bow: "/animations/Quick%20Formal%20Bow.fbx",
+        thankful: "/animations/Thankful.fbx",
+      };
+
+      await Promise.all(
+        Object.entries(files).map(
+          ([key, url]) =>
+            new Promise((resolve) => {
+              fbxLoader.load(
+                url,
+                (fbx) => {
+                  const retargeted = retargetMixamoClip(fbx, vrm);
+                  if (retargeted) {
+                    animActions[key] = mixer.clipAction(retargeted);
+                  }
+                  resolve();
+                },
+                undefined,
+                (err) => {
+                  console.warn("FBX load warning:", key, err);
+                  resolve();
+                }
+              );
+            })
+        )
+      );
+
+      if (animActions.idle) {
+        playAnim("idle", false, 0.2);
+      }
+    }
+
+    function poseNaturalArms(vrm) {
+      const leftArm = vrm.humanoid?.getNormalizedBoneNode("leftUpperArm");
+      const rightArm = vrm.humanoid?.getNormalizedBoneNode("rightUpperArm");
+      const leftForearm = vrm.humanoid?.getNormalizedBoneNode("leftLowerArm");
+      const rightForearm = vrm.humanoid?.getNormalizedBoneNode("rightLowerArm");
+      if (leftArm) leftArm.rotation.z = -1.28;
+      if (rightArm) rightArm.rotation.z = 1.28;
+      if (leftForearm) leftForearm.rotation.z = -0.15;
+      if (rightForearm) rightForearm.rotation.z = 0.15;
+    }
+
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+
+    loader.load(
+      "/lara.vrm",
+      (gltf) => {
+        const vrm = gltf.userData.vrm;
+        VRMUtils.removeUnnecessaryVertices(gltf.scene);
+        VRMUtils.removeUnnecessaryJoints(gltf.scene);
+        vrm.scene.rotation.y = Math.PI;
+        if (vrm.meta?.metaVersion === "1") vrm.scene.rotation.y = 0;
+        poseNaturalArms(vrm);
+        scene.add(vrm.scene);
+        currentVrm = vrm;
+        loadingBadge.style.display = "none";
+        loadMixamoAnimations(vrm);
+
+        const headNode = vrm.humanoid?.getNormalizedBoneNode("head");
+        if (headNode) {
+          const headPos = new THREE.Vector3();
+          headNode.getWorldPosition(headPos);
+          const isPortrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.85;
+          camera.fov = isPortrait ? 32 : 28;
+          camera.updateProjectionMatrix();
+          camera.position.set(0, headPos.y - (isPortrait ? 0.18 : 0.14), isPortrait ? 1.85 : 1.48);
+          camera.lookAt(0, headPos.y - (isPortrait ? 0.18 : 0.14), 0);
+        }
+      },
+      (progress) => {
+        if (progress.total > 0) {
+          const pct = Math.round((progress.loaded / progress.total) * 100);
+          loadingBadge.textContent = `Loading 3D Avatar (${pct}%)...`;
+        }
+      },
+      (err) => {
+        console.error("VRM load error:", err);
+        loadingBadge.textContent = "Could not load lara.vrm";
+      }
+    );
+
+    window.addEventListener("resize", () => {
+      const w = window.innerWidth;
+      const h = Math.max(1, window.innerHeight);
+      const isPortrait = w / h < 0.85;
+      camera.fov = isPortrait ? 32 : 28;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    });
+
+    // ---------- 24kHz PCM Streaming Audio Player + Analyser ----------
+    let audioCtx = null;
+    let analyser = null;
+    let freqData = null;
+    let nextStartTime = 0;
+    const activeSources = new Set();
+    let isSpeaking = false;
+    let isThinking = false;
+
+    function ensureAudioContext() {
+      if (!audioCtx || audioCtx.state === "closed") {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.55;
+        analyser.connect(audioCtx.destination);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        nextStartTime = audioCtx.currentTime;
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function stopAudioPlayback() {
+      for (const src of activeSources) {
+        try {
+          src.stop();
+          src.disconnect();
+        } catch {}
+      }
+      activeSources.clear();
+      if (audioCtx) nextStartTime = audioCtx.currentTime;
+      setSpeakingState(false);
+    }
+
+    function enqueueBase64Pcm(b64) {
+      const ctx = ensureAudioContext();
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const count = Math.floor(bytes.byteLength / 2);
+      if (count === 0) return;
+
+      const view = new DataView(bytes.buffer, 0, count * 2);
+      const f32 = new Float32Array(count);
+      for (let i = 0; i < count; i++) f32[i] = view.getInt16(i * 2, true) / 32768;
+
+      const buf = ctx.createBuffer(1, count, 24000);
+      buf.copyToChannel(f32, 0);
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(analyser);
+
+      const startAt = Math.max(ctx.currentTime + 0.015, nextStartTime);
+      nextStartTime = startAt + buf.duration;
+
+      const wasEmpty = activeSources.size === 0;
+      activeSources.add(src);
+      if (wasEmpty) setSpeakingState(true);
+
+      src.onended = () => {
+        activeSources.delete(src);
+        if (activeSources.size === 0) setSpeakingState(false);
+      };
+      src.start(startAt);
+    }
+
+    function getAudioMetrics() {
+      if (!analyser || !freqData || activeSources.size === 0) {
+        return { level: 0, low: 0, mid: 0, high: 0 };
+      }
+      analyser.getByteFrequencyData(freqData);
+      let low = 0, mid = 0, high = 0;
+      const n = freqData.length;
+      for (let i = 0; i < n; i++) {
+        const v = freqData[i] / 255;
+        if (i < n * 0.2) low += v;
+        else if (i < n * 0.5) mid += v;
+        else high += v;
+      }
+      low /= Math.max(1, Math.floor(n * 0.2));
+      mid /= Math.max(1, Math.floor(n * 0.3));
+      high /= Math.max(1, Math.floor(n * 0.5));
+      // Gentle, natural speech amplitude (capped so mouth never opens overly wide)
+      const raw = low * 0.45 + mid * 0.4 + high * 0.15;
+      const level = Math.min(0.52, Math.max(0, (raw - 0.04) * 1.15));
+      return { level, low, mid, high };
+    }
+
+    // ---------- Lip Sync + Full Body, Hands, Turn Left/Right, Idle, Thinking & Greeting Wave ----------
+    const clock = new THREE.Clock();
+    let smoothMouth = { aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
+    let smoothHeadX = 0, smoothHeadY = 0, smoothHeadZ = 0;
+    let smoothSpineY = 0, smoothSpineX = 0, smoothHipsZ = 0;
+    let smoothSmile = 0;
+    let nextBlinkTime = 2.0;
+
+    // Smooth bone rotation helper
+    function lerpBone(vrm, name, targetX, targetY, targetZ, rate) {
+      const bone = vrm.humanoid?.getNormalizedBoneNode(name);
+      if (!bone) return;
+      bone.rotation.x += (targetX - bone.rotation.x) * rate;
+      bone.rotation.y += (targetY - bone.rotation.y) * rate;
+      bone.rotation.z += (targetZ - bone.rotation.z) * rate;
+    }
+
+    function setExpressionSafe(em, names, value) {
+      for (const name of names) {
+        if (em.getExpression(name)) {
+          em.setValue(name, value);
+          return;
+        }
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+      const nowMs = performance.now();
+
+      if (currentVrm) {
+        if (mixer) {
+          mixer.update(dt);
+        }
+        const em = currentVrm.expressionManager;
+        const { level, low, mid, high } = getAudioMetrics();
+        const isGreetingWave = nowMs < greetingUntil;
+
+        // 1. Subtle, Natural Lip Sync (non-additive single dominant vowel + soft damping)
+        if (em) {
+          let targetAa = 0, targetOh = 0, targetIh = 0, targetEe = 0, targetOu = 0;
+          if (isSpeaking && level > 0.03) {
+            if (mid >= low && mid >= high) {
+              targetAa = level * 0.85;
+              targetIh = level * 0.22;
+            } else if (low > mid) {
+              targetOh = level * 0.7;
+              targetAa = level * 0.3;
+            } else {
+              targetEe = level * 0.55;
+              targetAa = level * 0.25;
+            }
+          }
+
+          const lerpRate = Math.min(1, dt * 12);
+          smoothMouth.aa += (targetAa - smoothMouth.aa) * lerpRate;
+          smoothMouth.oh += (targetOh - smoothMouth.oh) * lerpRate;
+          smoothMouth.ih += (targetIh - smoothMouth.ih) * lerpRate;
+          smoothMouth.ee += (targetEe - smoothMouth.ee) * lerpRate;
+          smoothMouth.ou += (targetOu - smoothMouth.ou) * lerpRate;
+
+          setExpressionSafe(em, ["aa", "a"], smoothMouth.aa);
+          setExpressionSafe(em, ["oh", "o"], smoothMouth.oh);
+          setExpressionSafe(em, ["ih", "i"], smoothMouth.ih);
+          setExpressionSafe(em, ["ee", "e"], smoothMouth.ee);
+          setExpressionSafe(em, ["ou", "u"], smoothMouth.ou);
+
+          const targetSmile = isGreetingWave ? 0.45 : isSpeaking ? 0.16 : 0.08;
+          smoothSmile += (targetSmile - smoothSmile) * Math.min(1, dt * 5);
+          setExpressionSafe(em, ["happy", "joy", "Happy", "Joy"], smoothSmile);
+
+          let blinkVal = 0;
+          if (elapsed > nextBlinkTime) {
+            const blinkProgress = elapsed - nextBlinkTime;
+            if (blinkProgress < 0.14) {
+              blinkVal = Math.sin((blinkProgress / 0.14) * Math.PI);
+            } else {
+              nextBlinkTime = elapsed + 2.5 + Math.random() * 3.5;
+            }
+          }
+          setExpressionSafe(em, ["blink", "Blink"], blinkVal);
+        }
+
+        // 2. Subtle speaking head nod layered on top of Mixamo AnimationMixer
+        if (isSpeaking) {
+          const head = currentVrm.humanoid?.getNormalizedBoneNode("head");
+          if (head) {
+            head.rotation.x += Math.sin(elapsed * 4.5) * 0.025 * (0.3 + level);
+            head.rotation.y += Math.sin(elapsed * 1.9) * 0.03 * (0.3 + level);
+          }
+        }
+
+        currentVrm.update(dt);
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // ---------- Speak-to-Speak + Google Web Speech STT ----------
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let conversationActive = false;
+    let isListening = false;
+    let history = [];
+    let abortController = null;
+    let latestInterim = "";
+    let silenceTimer = null;
+
+    function updateStatusUI() {
+      if (isSpeaking) {
+        statusPill.textContent = "Speaking";
+        statusPill.className = "status-badge-mini speaking";
+        voiceOrb.classList.add("active");
+        avatarHalo.classList.add("speaking");
+        avatarHalo.classList.remove("thinking");
+      } else if (isThinking) {
+        statusPill.textContent = "Thinking";
+        statusPill.className = "status-badge-mini";
+        voiceOrb.classList.add("active");
+        avatarHalo.classList.remove("speaking");
+        avatarHalo.classList.add("thinking");
+      } else if (isListening) {
+        statusPill.textContent = "Listening";
+        statusPill.className = "status-badge-mini listening";
+        voiceOrb.classList.add("active");
+        avatarHalo.classList.remove("speaking", "thinking");
+      } else {
+        statusPill.textContent = "Ready";
+        statusPill.className = "status-badge-mini";
+        voiceOrb.classList.remove("active");
+        avatarHalo.classList.remove("speaking", "thinking");
+      }
+
+      if (conversationActive) {
+        micBtnLabel.textContent = "Stop Consultation";
+        micBtn.className = "primary listening";
+      } else {
+        micBtnLabel.textContent = "Start Speaking";
+        micBtn.className = "primary";
+      }
+    }
+
+    function resetForNextPatient() {
+      clearTimeout(resetTimer);
+      conversationActive = false;
+      consultationCompleted = false;
+      consecutiveFaceFrames = 0;
+      activeTempPhotoId = null;
+      activePatientRecord = null;
+      history = [];
+      abortController?.abort();
+      stopAudioPlayback();
+      stopListening(false);
+      isThinking = false;
+      scanPausedUntil = Date.now() + 2500;
+      cameraStand.classList.remove("detected");
+      camStatus.textContent = "Scanning...";
+      patientCard.classList.remove("visible");
+      doctorCard.classList.remove("visible");
+      tokenBanner.style.display = "none";
+      docToken.style.display = "none";
+      subtitleText.textContent = 'Tap "Start Speaking" to talk with Asha.';
+      updateStatusUI();
+    }
+
+    function setSpeakingState(val) {
+      isSpeaking = val;
+      if (val) stopListening(false);
+      updateStatusUI();
+      if (!val && conversationActive && !isThinking && !isListening) {
+        if (consultationCompleted) {
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => {
+            if (consultationCompleted && !isSpeaking && !isThinking) {
+              resetForNextPatient();
+            }
+          }, 3500);
+        } else {
+          setTimeout(() => {
+            if (
+              conversationActive &&
+              !isSpeaking &&
+              !isThinking &&
+              !isListening &&
+              !consultationCompleted &&
+              activeSources.size === 0
+            ) {
+              startListening();
+            }
+          }, 250);
+        }
+      }
+    }
+
+    function stopListening(commitPending = false) {
+      clearTimeout(silenceTimer);
+      isListening = false;
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onresult = null;
+          if (commitPending) recognition.stop();
+          else recognition.abort();
+        } catch {}
+      }
+      if (commitPending && latestInterim.trim()) {
+        const text = latestInterim.trim();
+        latestInterim = "";
+        interimText.textContent = "";
+        sendToAsha(text);
+      } else {
+        latestInterim = "";
+        interimText.textContent = "";
+      }
+      updateStatusUI();
+    }
+
+    function startListening() {
+      if (
+        !SpeechRec ||
+        !conversationActive ||
+        isSpeaking ||
+        isThinking ||
+        consultationCompleted ||
+        activeSources.size > 0
+      ) {
+        return;
+      }
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onresult = null;
+          recognition.abort();
+        } catch {}
+      }
+
+      recognition = new SpeechRec();
+      recognition.lang = sttLangSelect.value;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        if (isSpeaking || isThinking || !conversationActive) {
+          stopListening(false);
+          return;
+        }
+        isListening = true;
+        updateStatusUI();
+      };
+
+      recognition.onresult = (event) => {
+        if (isSpeaking || isThinking || !conversationActive) {
+          stopListening(false);
+          return;
+        }
+        let interim = "";
+        let finalText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = event.results[i][0]?.transcript || "";
+          if (event.results[i].isFinal) finalText += t;
+          else interim += t;
+        }
+
+        if (finalText.trim()) {
+          clearTimeout(silenceTimer);
+          latestInterim = "";
+          interimText.textContent = "";
+          stopListening(false);
+          sendToAsha(finalText.trim());
+          return;
+        }
+
+        latestInterim = interim.trim();
+        interimText.textContent = latestInterim ? `"${latestInterim}"` : "";
+
+        clearTimeout(silenceTimer);
+        if (latestInterim) {
+          silenceTimer = setTimeout(() => {
+            if (latestInterim.trim()) {
+              const t = latestInterim.trim();
+              latestInterim = "";
+              interimText.textContent = "";
+              stopListening(false);
+              sendToAsha(t);
+            }
+          }, 1500);
+        }
+      };
+
+      recognition.onerror = (e) => {
+        if (e.error === "no-speech" || e.error === "aborted") return;
+        console.warn("STT error:", e.error);
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        if (conversationActive && !isSpeaking && !isThinking && !consultationCompleted) {
+          try {
+            recognition.start();
+            return;
+          } catch {}
+        }
+        updateStatusUI();
+      };
+
+      try {
+        recognition.start();
+      } catch {}
+    }
+
+    async function sendToAsha(message, isGreeting = false) {
+      ensureAudioContext();
+      stopListening(false);
+      stopAudioPlayback();
+      abortController?.abort();
+      abortController = new AbortController();
+
+      isThinking = true;
+      updateStatusUI();
+      if (!isGreeting) subtitleText.textContent = `You: ${message}`;
+
+      let assistantReply = "";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: abortController.signal,
+          body: JSON.stringify({
+            message,
+            history,
+            is_greeting: isGreeting,
+            model: modelSelect.value,
+            voice: voiceSelect.value,
+            temp_photo_id: activeTempPhotoId,
+            patient_record: activePatientRecord,
+          }),
+        });
+
+        if (!res.ok) {
+          const error = await res.json().catch(() => ({}));
+          throw new Error(typeof error.detail === "string" ? error.detail : `Request failed (${res.status})`);
+        }
+        if (!res.body) throw new Error("The server returned an empty response.");
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+
+        const handleBlock = (block) => {
+          let ev = "message";
+          const dataLines = [];
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event:")) ev = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+          }
+          if (!dataLines.length) return;
+          let payload = {};
+          try {
+            payload = JSON.parse(dataLines.join("\n"));
+          } catch {
+            return;
+          }
+
+          if (ev === "text" && payload.text) {
+            isThinking = false;
+            assistantReply += payload.text;
+            subtitleText.textContent = assistantReply;
+            updateStatusUI();
+          } else if (ev === "audio" && payload.data) {
+            isThinking = false;
+            enqueueBase64Pcm(payload.data);
+          } else if (ev === "tool") {
+            if (payload.name === "search_doctors" && Array.isArray(payload.result) && payload.result.length > 0) {
+              showDoctorProfile(payload.result[0]);
+            } else if (payload.name === "get_directions" && payload.result) {
+              showDoctorProfile(payload.result);
+            } else if (payload.name === "book_appointment" && payload.result?.token) {
+              const r = payload.result;
+              showDoctorProfile(r);
+              tokenBanner.style.display = "block";
+              tokenBanner.textContent = `Token ${r.token} Â· ${r.doctor_name} (${r.specialty}) Â· ${r.floor}, ${r.room}`;
+              consultationCompleted = true;
+              playAnim("thankful", true);
+            } else if (payload.name === "save_intake_summary" || payload.name === "alert_staff") {
+              consultationCompleted = true;
+              if (payload.name === "save_intake_summary") playAnim("thankful", true);
+            }
+          } else if (ev === "error") {
+            isThinking = false;
+            subtitleText.textContent = `Error: ${payload.message || "Connection error"}`;
+            updateStatusUI();
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const parts = buf.split("\n\n");
+          buf = parts.pop() || "";
+          for (const p of parts) if (p.trim()) handleBlock(p);
+        }
+        if (buf.trim()) handleBlock(buf);
+
+        if (!isGreeting) history.push({ role: "user", text: message });
+        if (assistantReply.trim()) history.push({ role: "model", text: assistantReply.trim() });
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          subtitleText.textContent = `Connection error: ${err.message}`;
+        }
+      } finally {
+        isThinking = false;
+        updateStatusUI();
+        if (
+          conversationActive &&
+          !isSpeaking &&
+          !isListening &&
+          !consultationCompleted &&
+          activeSources.size === 0
+        ) {
+          startListening();
+        }
+      }
+    }
+
+    function startConsultationWithGreeting(greetingPrompt, useBow = false) {
+      clearTimeout(resetTimer);
+      ensureAudioContext();
+      conversationActive = true;
+      consultationCompleted = false;
+      greetingUntil = performance.now() + 2800;
+      history = [];
+      tokenBanner.style.display = "none";
+      docToken.style.display = "none";
+      doctorCard.classList.remove("visible");
+      updateStatusUI();
+      playAnim(useBow ? "bow" : "greeting", true);
+      sendToAsha(greetingPrompt, true);
+    }
+
+    micBtn.addEventListener("click", () => {
+      ensureAudioContext();
+      if (!conversationActive) {
+        startConsultationWithGreeting(
+          "(Patient just walked up to the reception desk. Greet them in Tanglish only according to STEP 1.)"
+        );
+      } else {
+        conversationActive = false;
+        scanPausedUntil = Date.now() + 6000;
+        abortController?.abort();
+        stopAudioPlayback();
+        stopListening(false);
+        isThinking = false;
+        updateStatusUI();
+      }
+    });
+
+    // ---------- OpenCV Camera Stand Face Detection & Auto-Greeting ----------
+    const snapCanvas = document.createElement("canvas");
+    let visionBusy = false;
+
+    async function initCameraStand() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        camStatus.textContent = "Camera unavailable";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480, facingMode: "user" },
+          audio: false,
+        });
+        camVideo.srcObject = stream;
+        camStatus.textContent = "Scanning...";
+        setInterval(scanCameraFrame, 1300);
+      } catch {
+        camStatus.textContent = "Allow camera";
+      }
+    }
+
+    async function scanCameraFrame() {
+      if (
+        visionBusy ||
+        conversationActive ||
+        Date.now() < scanPausedUntil ||
+        camVideo.readyState < 2
+      ) {
+        return;
+      }
+      visionBusy = true;
+      try {
+        snapCanvas.width = 480;
+        snapCanvas.height = 360;
+        const ctx2d = snapCanvas.getContext("2d");
+        ctx2d.drawImage(camVideo, 0, 0, snapCanvas.width, snapCanvas.height);
+        const imageBase64 = snapCanvas.toDataURL("image/jpeg", 0.78);
+
+        const res = await fetch("/api/vision/identify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image_base64: imageBase64 }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (!data.face_detected) {
+          consecutiveFaceFrames = 0;
+          cameraStand.classList.remove("detected", "verifying");
+          camStatus.textContent = "Scanning...";
+          return;
+        }
+
+        consecutiveFaceFrames += 1;
+        if (consecutiveFaceFrames < 2) {
+          cameraStand.classList.add("verifying");
+          camStatus.textContent = "Verifying...";
+          return;
+        }
+        consecutiveFaceFrames = 0;
+
+        cameraStand.classList.remove("verifying");
+        cameraStand.classList.add("detected");
+        if (data.recognized && data.patient) {
+          const pt = data.patient;
+          activePatientRecord = pt;
+          activeTempPhotoId = null;
+          camStatus.textContent = pt.name;
+
+          ptBadge.textContent = "Returning Patient";
+          ptName.textContent = pt.name;
+          ptSub.textContent = `${pt.age} yrs Â· ${pt.gender} (${pt.id})`;
+          ptDetails.textContent = `Last visit (${pt.visit_date}): ${pt.symptoms}`;
+          if (pt.photo_url) ptPhoto.src = pt.photo_url;
+          patientCard.classList.add("visible");
+
+          startConsultationWithGreeting(
+            `(Returning patient ${pt.name} just arrived in front of the camera stand. Greet them in Tanglish, confirm their photo/identity, and read out their previous visit details from patient_record.)`,
+            true
+          );
+        } else {
+          activePatientRecord = null;
+          activeTempPhotoId = data.temp_photo_id || null;
+          camStatus.textContent = "Patient Detected";
+
+          ptBadge.textContent = "New Patient";
+          ptName.textContent = "Photo Captured";
+          ptSub.textContent = data.detected_gender && data.detected_gender !== "Other"
+            ? `Detected Gender: ${data.detected_gender}`
+            : "Ready for registration";
+          ptDetails.textContent = "Details will be saved after consultation.";
+          if (data.captured_photo_url) ptPhoto.src = data.captured_photo_url;
+          patientCard.classList.add("visible");
+
+          startConsultationWithGreeting(
+            `(New patient just arrived in front of the camera stand and their photo was captured. Detected gender from photo: ${data.detected_gender || "Unknown"}. Greet them warmly in Tanglish and start STEP 1 by asking their full name.)`
+          );
+        }
+      } catch {
+        // Ignore transient frame errors
+      } finally {
+        visionBusy = false;
+      }
+    }
+
+    initCameraStand();
+  </script>
+</body>
+</html>
+
