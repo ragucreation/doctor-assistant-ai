@@ -18,7 +18,7 @@ import {
 import { useCrm } from "@/lib/crm-store";
 
 export default function AdminLoginPage() {
-  const { admin, isReady, signIn, signOut } = useCrm();
+  const { signIn, signOut } = useCrm();
   const router = useRouter();
   const loginInitializedRef = useRef(false);
 
@@ -27,34 +27,34 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [loginReady, setLoginReady] = useState(false);
 
   useEffect(() => {
-    if (!isReady) return;
-    // Opening the sign-in page always starts a new explicit sign-in attempt.
     if (!loginInitializedRef.current) {
       loginInitializedRef.current = true;
-      void signOut().then(() => setLoginReady(true)).catch(() => setError("Unable to start a new sign-in session. Reload to retry."));
       const params = new URLSearchParams(window.location.search);
-      if (params.has("fresh")) window.history.replaceState({}, "", "/login");
-      return;
+      if (params.has("fresh")) {
+        window.history.replaceState({}, "", "/login");
+        void signOut().catch(() => {});
+      }
     }
-    // A restored session alone must never submit this page or redirect it.
-    if (submitting && admin) {
-      router.replace("/dashboard");
-    }
-  }, [admin, isReady, router, signOut, submitting]);
+  }, [signOut]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isReady || !loginReady || submitting) return;
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
 
-    const result = await signIn(email, password);
-    // Navigate in the effect after the provider commits the authenticated state.
-    if (!result.ok) {
-      setError(result.error ?? "Unable to sign in.");
+    try {
+      const result = await signIn(email, password);
+      if (!result.ok) {
+        setError(result.error ?? "Unable to sign in.");
+        setSubmitting(false);
+        return;
+      }
+      router.replace("/dashboard");
+    } catch {
+      setError("Unable to reach the sign-in service. Please retry.");
       setSubmitting(false);
     }
   };
@@ -213,10 +213,10 @@ export default function AdminLoginPage() {
 
             <button
               type="submit"
-              disabled={!isReady || !loginReady || submitting}
+              disabled={submitting}
               className="w-full py-2.5 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-medium transition-colors cursor-pointer"
             >
-              {!isReady ? "Loading sign-in..." : submitting ? "Signing in..." : "Sign In to Dashboard"}
+              {submitting ? "Signing in..." : "Sign In to Dashboard"}
             </button>
           </form>
 

@@ -88,11 +88,20 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void fetch("/api/auth/session", { cache: "no-store" }).then(async response => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 6000);
+    void fetch("/api/auth/session", { cache: "no-store", signal: controller.signal }).then(async response => {
       const data = response.ok ? await response.json() : {};
       if (active) setAdmin(data.admin ?? null);
-    }).catch(() => {}).finally(() => { if (active) setIsReady(true); });
-    return () => { active = false; };
+    }).catch(() => {}).finally(() => {
+      window.clearTimeout(timer);
+      if (active) setIsReady(true);
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, []);
 
   useEffect(() => {

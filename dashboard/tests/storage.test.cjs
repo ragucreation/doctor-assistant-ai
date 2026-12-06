@@ -47,6 +47,7 @@ test('bootstrap, unique IDs, persisted edits and token deletion integrity', asyn
 });
 
 test('PATCH routes return 400 for invalid input and malformed JSON', async () => {
+  process.env.MEDDESK_LOCAL_DEMO = '1';
   const { PATCH } = require('../src/app/api/patients/[id]/route.ts');
   for (const body of ['{', JSON.stringify({ age: 'invalid' }), JSON.stringify({ status: 'invalid' })]) {
     const result = await PATCH(new Request('http://localhost/api/patients/p', { method: 'PATCH', body }), { params: Promise.resolve({ id: 'p' }) });
