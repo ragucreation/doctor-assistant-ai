@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,7 +12,8 @@
       padding: 0;
     }
 
-    html, body {
+    html,
+    body {
       width: 100%;
       height: 100%;
       overflow: hidden;
@@ -41,9 +43,17 @@
     }
 
     @keyframes waveDrift {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(-1.5%, 1.2%, 0) scale(1.03); }
-      100% { transform: translate3d(1.5%, -1%, 0) scale(1.01); }
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate3d(-1.5%, 1.2%, 0) scale(1.03);
+      }
+
+      100% {
+        transform: translate3d(1.5%, -1%, 0) scale(1.01);
+      }
     }
 
     .bg-orbs {
@@ -62,13 +72,43 @@
       animation: orbFloat 12s ease-in-out infinite alternate;
     }
 
-    .bg-orb.o1 { width: 260px; height: 260px; background: #a7f3d0; top: 8%; left: 12%; animation-duration: 13s; }
-    .bg-orb.o2 { width: 300px; height: 300px; background: #ddd6fe; top: 18%; right: 10%; animation-duration: 16s; animation-delay: -4s; }
-    .bg-orb.o3 { width: 240px; height: 240px; background: #bae6fd; bottom: 10%; left: 38%; animation-duration: 11s; animation-delay: -7s; }
+    .bg-orb.o1 {
+      width: 260px;
+      height: 260px;
+      background: #a7f3d0;
+      top: 8%;
+      left: 12%;
+      animation-duration: 13s;
+    }
+
+    .bg-orb.o2 {
+      width: 300px;
+      height: 300px;
+      background: #ddd6fe;
+      top: 18%;
+      right: 10%;
+      animation-duration: 16s;
+      animation-delay: -4s;
+    }
+
+    .bg-orb.o3 {
+      width: 240px;
+      height: 240px;
+      background: #bae6fd;
+      bottom: 10%;
+      left: 38%;
+      animation-duration: 11s;
+      animation-delay: -7s;
+    }
 
     @keyframes orbFloat {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(32px, -28px, 0) scale(1.12); }
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      100% {
+        transform: translate3d(32px, -28px, 0) scale(1.12);
+      }
     }
 
     /* Glowing halo ring behind the 3D avatar */
@@ -81,7 +121,7 @@
       height: min(56vh, 470px);
       border-radius: 50%;
       border: 2.5px solid rgba(255, 255, 255, 0.85);
-      background: radial-gradient(circle, rgba(255,255,255,0.32) 0%, rgba(167,243,208,0.12) 60%, transparent 75%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.32) 0%, rgba(167, 243, 208, 0.12) 60%, transparent 75%);
       box-shadow:
         0 0 60px rgba(255, 255, 255, 0.9),
         inset 0 0 45px rgba(255, 255, 255, 0.65);
@@ -92,8 +132,15 @@
     }
 
     @keyframes haloBreath {
-      0%, 100% { transform: translate(-50%, -50%) scale(1); }
-      50% { transform: translate(-50%, -50%) scale(1.03); }
+
+      0%,
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.03);
+      }
     }
 
     .avatar-halo.speaking {
@@ -110,6 +157,44 @@
         inset 0 0 50px rgba(255, 255, 255, 0.8);
     }
 
+    /* Centered Large Animated GIF Avatar Stage */
+    #gif-stage {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 20px 140px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #gif-stage.active {
+      display: flex;
+    }
+
+    #gif-avatar {
+      width: min(92vw, 1080px);
+      max-height: min(76vh, 720px);
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      border-radius: 28px;
+      filter: drop-shadow(0 24px 48px rgba(15, 23, 42, 0.16));
+      user-select: none;
+      transition: transform 0.25s ease;
+    }
+
+    @media (max-width: 640px) {
+      #gif-stage {
+        padding: 68px 12px 180px;
+      }
+      #gif-avatar {
+        width: 96vw;
+        max-height: 58vh;
+        border-radius: 20px;
+      }
+    }
+
     /* Bottom glowing pedestal ring */
     .pedestal-ring {
       position: fixed;
@@ -120,16 +205,25 @@
       height: 54px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.9);
-      background: radial-gradient(ellipse at center, rgba(255,255,255,0.55) 0%, rgba(196,181,253,0.18) 65%, transparent 100%);
-      box-shadow: 0 0 36px rgba(167, 139, 250, 0.35), inset 0 0 20px rgba(255,255,255,0.8);
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.55) 0%, rgba(196, 181, 253, 0.18) 65%, transparent 100%);
+      box-shadow: 0 0 36px rgba(167, 139, 250, 0.35), inset 0 0 20px rgba(255, 255, 255, 0.8);
       pointer-events: none;
       z-index: 1;
       animation: pedestalPulse 3.6s ease-in-out infinite;
     }
 
     @keyframes pedestalPulse {
-      0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(1); }
-      50% { opacity: 1; transform: translateX(-50%) scale(1.03); }
+
+      0%,
+      100% {
+        opacity: 0.85;
+        transform: translateX(-50%) scale(1);
+      }
+
+      50% {
+        opacity: 1;
+        transform: translateX(-50%) scale(1.03);
+      }
     }
 
     /* Fullscreen 3D VRM Canvas */
@@ -279,9 +373,20 @@
     }
 
     @keyframes scanSweep {
-      0% { top: 4%; opacity: 0.2; }
-      50% { top: 92%; opacity: 0.95; }
-      100% { top: 4%; opacity: 0.2; }
+      0% {
+        top: 4%;
+        opacity: 0.2;
+      }
+
+      50% {
+        top: 92%;
+        opacity: 0.95;
+      }
+
+      100% {
+        top: 4%;
+        opacity: 0.2;
+      }
     }
 
     #camera-stand.detected .scan-line {
@@ -386,14 +491,30 @@
       transition: height 0.15s ease;
     }
 
-    .voice-orb.active span:nth-child(1) { animation: barPulse 0.6s infinite alternate 0.0s; }
-    .voice-orb.active span:nth-child(2) { animation: barPulse 0.6s infinite alternate 0.15s; }
-    .voice-orb.active span:nth-child(3) { animation: barPulse 0.6s infinite alternate 0.3s; }
-    .voice-orb.active span:nth-child(4) { animation: barPulse 0.6s infinite alternate 0.1s; }
+    .voice-orb.active span:nth-child(1) {
+      animation: barPulse 0.6s infinite alternate 0.0s;
+    }
+
+    .voice-orb.active span:nth-child(2) {
+      animation: barPulse 0.6s infinite alternate 0.15s;
+    }
+
+    .voice-orb.active span:nth-child(3) {
+      animation: barPulse 0.6s infinite alternate 0.3s;
+    }
+
+    .voice-orb.active span:nth-child(4) {
+      animation: barPulse 0.6s infinite alternate 0.1s;
+    }
 
     @keyframes barPulse {
-      from { height: 6px; }
-      to { height: 20px; }
+      from {
+        height: 6px;
+      }
+
+      to {
+        height: 20px;
+      }
     }
 
     .subtitle-body {
@@ -425,8 +546,13 @@
       flex-shrink: 0;
     }
 
-    .status-badge-mini.speaking { color: #059669; }
-    .status-badge-mini.listening { color: #0284c7; }
+    .status-badge-mini.speaking {
+      color: #059669;
+    }
+
+    .status-badge-mini.listening {
+      color: #0284c7;
+    }
 
     button.primary {
       display: inline-flex;
@@ -513,8 +639,17 @@
       margin-bottom: 4px;
     }
 
-    .pt-name { font-size: 14px; font-weight: 700; color: #0f172a; }
-    .pt-sub { font-size: 12px; color: #0f766e; margin-top: 2px; }
+    .pt-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .pt-sub {
+      font-size: 12px;
+      color: #0f766e;
+      margin-top: 2px;
+    }
 
     .pt-details {
       border-top: 1px solid rgba(15, 23, 42, 0.08);
@@ -568,8 +703,19 @@
       flex-shrink: 0;
     }
 
-    .doc-name { font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.25; }
-    .doc-spec { font-size: 12px; font-weight: 600; color: #0f766e; margin-top: 2px; }
+    .doc-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .doc-spec {
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f766e;
+      margin-top: 2px;
+    }
 
     .doc-badge {
       display: inline-block;
@@ -584,7 +730,10 @@
       color: #0f766e;
     }
 
-    .doc-badge.busy { background: #fef3c7; color: #92400e; }
+    .doc-badge.busy {
+      background: #fef3c7;
+      color: #92400e;
+    }
 
     .doc-meta {
       border-top: 1px solid rgba(15, 23, 42, 0.08);
@@ -596,8 +745,16 @@
       color: #334155;
     }
 
-    .doc-meta-row { display: flex; justify-content: space-between; gap: 8px; }
-    .doc-meta-label { color: #0f766e; font-weight: 600; }
+    .doc-meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .doc-meta-label {
+      color: #0f766e;
+      font-weight: 600;
+    }
 
     .doc-token {
       display: none;
@@ -623,7 +780,9 @@
       padding: 16px;
     }
 
-    #settings-modal.open { display: flex; }
+    #settings-modal.open {
+      display: flex;
+    }
 
     .modal-card {
       width: min(420px, 100%);
@@ -643,7 +802,11 @@
       justify-content: space-between;
     }
 
-    .modal-header h2 { font-size: 16px; font-weight: 700; color: #0f172a; }
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
 
     .close-btn {
       border: none;
@@ -657,8 +820,18 @@
       cursor: pointer;
     }
 
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 12px; font-weight: 700; color: #334155; }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+    }
+
     .field select {
       padding: 9px 12px;
       border-radius: 10px;
@@ -809,6 +982,7 @@
     }
   </script>
 </head>
+
 <body>
   <!-- Ambient floating orbs -->
   <div class="bg-orbs" aria-hidden="true">
@@ -837,6 +1011,9 @@
   <div id="avatar-halo" class="avatar-halo"></div>
   <div class="pedestal-ring"></div>
   <canvas id="vrm-canvas"></canvas>
+  <div id="gif-stage">
+    <img id="gif-avatar" src="/avatars/asha-gif/idle%20standing.gif" alt="Asha AI Receptionist" />
+  </div>
 
   <!-- Top-Left Sunrise Hospital Logo + AI Receptionist -->
   <div id="hospital-logo">
@@ -853,26 +1030,41 @@
   <!-- Top-Right 4 Glass Icon Buttons (Language, Admin, Settings, Fullscreen) -->
   <div id="top-right-actions">
     <button id="lang-quick-btn" class="icon-glass-btn" title="Switch Language" aria-label="Switch Language">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" />
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="m5 8 6 6" />
+        <path d="m4 14 6-6 2-3" />
+        <path d="M2 5h12" />
+        <path d="M7 2h1" />
+        <path d="m22 22-5-10-5 10" />
+        <path d="M14 18h6" />
       </svg>
     </button>
-    <a id="admin-btn" class="icon-glass-btn" href="/login?fresh=1" target="_blank" rel="noopener noreferrer" title="Admin Sign In" aria-label="Admin Sign In">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <a id="admin-btn" class="icon-glass-btn" href="/login?fresh=1" target="_blank" rel="noopener noreferrer"
+      title="Admin Sign In" aria-label="Admin Sign In">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
         <circle cx="12" cy="10" r="3"></circle>
         <path d="M7.5 17a5.5 5.5 0 0 1 9 0"></path>
       </svg>
     </a>
     <button id="settings-btn" class="icon-glass-btn" title="Settings" aria-label="Settings">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        <path
+          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+        </path>
       </svg>
     </button>
     <button id="fullscreen-btn" class="icon-glass-btn" title="Fullscreen" aria-label="Fullscreen">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+        <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+        <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
       </svg>
     </button>
   </div>
@@ -951,7 +1143,8 @@
     </div>
 
     <button id="mic-btn" class="primary">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
         <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
         <line x1="12" x2="12" y1="19" y2="22" />
@@ -1295,9 +1488,97 @@
     }
 
     const AVATAR_URLS = {
+      "asha-gif": "gif",
       lara: "/lara.vrm",
       elizabeth: "/elizabeth_female_3_d_character.glb",
     };
+
+    const GIF_STATES = {
+      idle: "/avatars/asha-gif/idle%20standing.gif",
+      hello: "/avatars/asha-gif/hello-wellcome.gif",
+      name: "/avatars/asha-gif/name.gif",
+      age: "/avatars/asha-gif/age%20solluga.gif",
+      weight: "/avatars/asha-gif/whiegth.gif",
+      problem: "/avatars/asha-gif/what%20problem.gif",
+      days: "/avatars/asha-gif/how%20many%20days.gif",
+      bpsugar: "/avatars/asha-gif/bp%20sugar%20alargi.gif",
+      doctor: "/avatars/asha-gif/doctor%20suggest.gif",
+      thankyou: "/avatars/asha-gif/thankyou.gif",
+      talking: "/avatars/asha-gif/normal%20talking.gif",
+    };
+
+    const gifStage = document.getElementById("gif-stage");
+    const gifAvatarImg = document.getElementById("gif-avatar");
+    let useGifAvatar = false;
+    let currentGifKey = "idle";
+    let gifOverrideKey = null;
+    let lastAssistantText = "";
+
+    function preloadGifAssets() {
+      Object.values(GIF_STATES).forEach((src) => {
+        const img = new Image();
+        img.src = src;
+      });
+    }
+
+    function setGifState(key) {
+      if (!useGifAvatar || !gifAvatarImg) return;
+      const nextKey = GIF_STATES[key] ? key : "idle";
+      if (currentGifKey === nextKey) return;
+      currentGifKey = nextKey;
+      gifAvatarImg.src = GIF_STATES[nextKey];
+    }
+
+    function pickGifKeyForText(text) {
+      const t = (text || "").toLowerCase();
+      if (!t.trim()) return gifOverrideKey || "talking";
+
+      if (/(thank|nandri|நன்றி|take care|get well|booked|token\s*#?s|appointment confirmed)/.test(t)) {
+        return "thankyou";
+      }
+      if (/(doctor|dr\.|room\s*\d+|floor|specialist|suggest|recommend|assign|மருத்துவர்)/.test(t)) {
+        return "doctor";
+      }
+      if (/(blood pressure|\bbp\b|sugar|diabetes|allerg|alargi|அலர்ஜி|சர்க்கரை)/.test(t)) {
+        return "bpsugar";
+      }
+      if (/(how many days|eththanai|ethana|naal|days|since when|எத்தனை நாள்)/.test(t)) {
+        return "days";
+      }
+      if (/(what problem|problem|ennachu|enna prachanai|udambu|symptom|pain|vali|fever|kaichal|issue|health|பிரச்சினை|உடம்பு)/.test(t)) {
+        return "problem";
+      }
+      if (/(weight|edai|kilo|\bkg\b|எடை)/.test(t)) {
+        return "weight";
+      }
+      if (/(your age|\bage\b|vayasu|vayathu|how old|வயது|வயசு)/.test(t)) {
+        return "age";
+      }
+      if (/(your name|full name|ungal peyar|unga peru|peyar|peru|\bname\b|பெயர்)/.test(t)) {
+        return "name";
+      }
+      if (/(vanakkam|welcome|sunrise hospital|hello|namaste|good morning|good afternoon|good evening|வணக்கம்)/.test(t)) {
+        return "hello";
+      }
+      return gifOverrideKey || "talking";
+    }
+
+    function syncGifAvatarState() {
+      if (!useGifAvatar) return;
+      if (consultationCompleted && (gifOverrideKey === "thankyou" || isSpeaking)) {
+        setGifState("thankyou");
+        return;
+      }
+      if (isSpeaking) {
+        setGifState(pickGifKeyForText(lastAssistantText));
+        return;
+      }
+      if (gifOverrideKey === "hello" && performance.now() < greetingUntil) {
+        setGifState("hello");
+        return;
+      }
+      setGifState("idle");
+    }
 
     async function resolveSelectedAvatarUrl() {
       const avatarParam = new URLSearchParams(window.location.search).get("avatar");
@@ -1313,18 +1594,30 @@
             return AVATAR_URLS[data.avatarId];
           }
         }
-      } catch {}
+      } catch { }
       const localChoice = localStorage.getItem("meddesk_selected_avatar");
       if (localChoice && AVATAR_URLS[localChoice]) {
         return AVATAR_URLS[localChoice];
       }
-      return AVATAR_URLS.lara;
+      return AVATAR_URLS["asha-gif"];
     }
 
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
     resolveSelectedAvatarUrl().then((avatarUrl) => {
+      if (avatarUrl === "gif") {
+        useGifAvatar = true;
+        preloadGifAssets();
+        canvas.style.display = "none";
+        gifStage?.classList.add("active");
+        loadingBadge.style.display = "none";
+        setGifState("idle");
+        return;
+      }
+
+      gifStage?.classList.remove("active");
+      canvas.style.display = "block";
       loader.load(
         avatarUrl,
         (gltf) => {
@@ -1437,7 +1730,7 @@
         try {
           src.stop();
           src.disconnect();
-        } catch {}
+        } catch { }
       }
       activeSources.clear();
       if (audioCtx) nextStartTime = audioCtx.currentTime;
@@ -1681,12 +1974,16 @@
       tokenBanner.style.display = "none";
       docToken.style.display = "none";
       subtitleText.textContent = 'Tap "Start Speaking" to talk with Asha.';
+      gifOverrideKey = null;
+      lastAssistantText = "";
+      syncGifAvatarState();
       updateStatusUI();
     }
 
     function setSpeakingState(val) {
       isSpeaking = val;
       if (val) stopListening(false);
+      syncGifAvatarState();
       updateStatusUI();
       if (!val && conversationActive && !isThinking && !isListening) {
         if (consultationCompleted) {
@@ -1722,7 +2019,7 @@
           recognition.onresult = null;
           if (commitPending) recognition.stop();
           else recognition.abort();
-        } catch {}
+        } catch { }
       }
       if (commitPending && latestInterim.trim()) {
         const text = latestInterim.trim();
@@ -1752,7 +2049,7 @@
           recognition.onend = null;
           recognition.onresult = null;
           recognition.abort();
-        } catch {}
+        } catch { }
       }
 
       recognition = new SpeechRec();
@@ -1819,7 +2116,7 @@
           try {
             recognition.start();
             return;
-          } catch {}
+          } catch { }
         }
         updateStatusUI();
       };
@@ -1829,7 +2126,7 @@
       } catch {
         setTimeout(() => {
           if (conversationActive && !isSpeaking && !isThinking && !isListening && !consultationCompleted) {
-            try { recognition.start(); } catch {}
+            try { recognition.start(); } catch { }
           }
         }, 350);
       }
@@ -1843,6 +2140,8 @@
       abortController = new AbortController();
 
       isThinking = true;
+      lastAssistantText = "";
+      if (!isGreeting) gifOverrideKey = null;
       updateStatusUI();
       if (!isGreeting) subtitleText.textContent = `You: ${message}`;
 
@@ -1892,15 +2191,21 @@
           if (ev === "text" && payload.text) {
             isThinking = false;
             assistantReply += payload.text;
+            lastAssistantText = assistantReply;
             subtitleText.textContent = assistantReply;
+            syncGifAvatarState();
             updateStatusUI();
           } else if (ev === "audio" && payload.data) {
             isThinking = false;
             enqueueBase64Pcm(payload.data);
           } else if (ev === "tool") {
             if (payload.name === "search_doctors" && Array.isArray(payload.result) && payload.result.length > 0) {
+              gifOverrideKey = "doctor";
+              syncGifAvatarState();
               showDoctorProfile(payload.result[0]);
             } else if (payload.name === "get_directions" && payload.result) {
+              gifOverrideKey = "doctor";
+              syncGifAvatarState();
               showDoctorProfile(payload.result);
             } else if (payload.name === "book_appointment" && payload.result?.token) {
               const r = payload.result;
@@ -1908,10 +2213,16 @@
               tokenBanner.style.display = "block";
               tokenBanner.textContent = `Token ${r.token} Â· ${r.doctor_name} (${r.specialty}) Â· ${r.floor}, ${r.room}`;
               consultationCompleted = true;
+              gifOverrideKey = "thankyou";
+              syncGifAvatarState();
               playAnim("thankful", true);
             } else if (payload.name === "save_intake_summary" || payload.name === "alert_staff") {
               consultationCompleted = true;
-              if (payload.name === "save_intake_summary") playAnim("thankful", true);
+              if (payload.name === "save_intake_summary") {
+                gifOverrideKey = "thankyou";
+                syncGifAvatarState();
+                playAnim("thankful", true);
+              }
             }
           } else if (ev === "error") {
             isThinking = false;
@@ -1965,12 +2276,14 @@
       docToken.style.display = "none";
       doctorCard.classList.remove("visible");
       updateStatusUI();
+      gifOverrideKey = "hello";
+      syncGifAvatarState();
       playAnim(useBow ? "bow" : "greeting", true);
       sendToAsha(greetingPrompt, true);
     }
 
     document.addEventListener("pointerdown", () => {
-      try { ensureAudioContext(); } catch {}
+      try { ensureAudioContext(); } catch { }
     }, { passive: true });
 
     patientCard.addEventListener("click", () => {
@@ -2122,5 +2435,5 @@
     initCameraStand();
   </script>
 </body>
-</html>
 
+</html>

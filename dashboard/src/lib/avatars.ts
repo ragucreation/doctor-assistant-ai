@@ -1,11 +1,11 @@
-export type AvatarId = "lara" | "elizabeth";
+export type AvatarId = "asha-gif" | "lara" | "elizabeth";
 
 export interface AvatarOption {
   id: AvatarId;
   name: string;
   role: string;
   modelUrl: string;
-  format: "VRM" | "GLB";
+  format: "GIF" | "VRM" | "GLB";
   recommended?: boolean;
   capabilities: {
     lipSync: boolean;
@@ -17,12 +17,27 @@ export interface AvatarOption {
 
 export const AVATAR_OPTIONS: AvatarOption[] = [
   {
+    id: "asha-gif",
+    name: "Asha (Animated GIF)",
+    role: "Context-Aware Receptionist Avatar",
+    modelUrl: "/avatars/asha-gif/idle standing.gif",
+    format: "GIF",
+    recommended: true,
+    capabilities: {
+      lipSync: true,
+      eyeBlink: true,
+      humanAnimations: true,
+    },
+    description:
+      "Looping animated receptionist GIFs matched to each consultation step: greeting, name, age, weight, symptoms, duration, BP/sugar/allergy, doctor suggestion, and thank you.",
+  },
+  {
     id: "lara",
     name: "Asha (Lara VRM)",
-    role: "Human-like AI Receptionist",
+    role: "3D Humanoid AI Receptionist",
     modelUrl: "/lara.vrm",
     format: "VRM",
-    recommended: true,
+    recommended: false,
     capabilities: {
       lipSync: true,
       eyeBlink: true,
@@ -48,7 +63,7 @@ export const AVATAR_OPTIONS: AvatarOption[] = [
   },
 ];
 
-export const DEFAULT_AVATAR_ID: AvatarId = "lara";
+export const DEFAULT_AVATAR_ID: AvatarId = "asha-gif";
 
 export function getAvatarById(id: string | null | undefined): AvatarOption {
   return (

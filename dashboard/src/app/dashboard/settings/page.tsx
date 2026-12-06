@@ -13,7 +13,7 @@ import {
 import { AVATAR_OPTIONS, type AvatarId } from "@/lib/avatars";
 
 export default function SettingsPage() {
-  const [selectedId, setSelectedId] = useState<AvatarId>("lara");
+  const [selectedId, setSelectedId] = useState<AvatarId>("asha-gif");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<AvatarId | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export default function SettingsPage() {
   useEffect(() => {
     let active = true;
     const localSaved = window.localStorage.getItem("meddesk_selected_avatar");
-    if (localSaved === "lara" || localSaved === "elizabeth") {
+    if (localSaved === "asha-gif" || localSaved === "lara" || localSaved === "elizabeth") {
       setSelectedId(localSaved);
     }
 
