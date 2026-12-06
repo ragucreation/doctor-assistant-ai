@@ -13,7 +13,10 @@ const globalForSqlite = globalThis as unknown as {
 
 export function getDb(): DatabaseSync {
   if (!globalForSqlite.sqliteDb) {
-    const dbPath = process.env.MEDDESK_DB || path.join(process.cwd(), "data", "meddesk.db");
+    const defaultPath = process.env.VERCEL
+      ? path.join("/tmp", "meddesk.db")
+      : path.join(process.cwd(), "data", "meddesk.db");
+    const dbPath = process.env.MEDDESK_DB || defaultPath;
     const dataDir = path.dirname(dbPath);
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });

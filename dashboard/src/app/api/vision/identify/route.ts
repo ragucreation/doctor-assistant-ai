@@ -1,5 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type Part } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { listPatients } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,34 +22,71 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Load saved patients with photos from MedDesk DB for returning-patient check
+    let savedWithPhotos: Awaited<ReturnType<typeof listPatients>> = [];
+    try {
+      const allPatients = await listPatients();
+      const seenNames = new Set<string>();
+      for (const p of allPatients) {
+        const key = p.name.trim().toLowerCase();
+        if (p.photoUrl && p.photoUrl.startsWith("data:image/") && !seenNames.has(key)) {
+          seenNames.add(key);
+          savedWithPhotos.push(p);
+          if (savedWithPhotos.length >= 6) break;
+        }
+      }
+    } catch {
+      savedWithPhotos = [];
+    }
+
+    const contents: Part[] = [
+      { inlineData: { data: base64Data, mimeType: "image/jpeg" } },
+    ];
+
+    let prompt =
+      "Look at the first image (live camera frame). Is there a human face clearly visible? " +
+      'Determine apparent gender ("Male", "Female", or "Other"). ';
+
+    if (savedWithPhotos.length > 0) {
+      prompt +=
+        "\nBelow are reference photos of previously registered patients with their IDs. " +
+        "If the person in the live camera frame is the SAME person as one of the reference patients, " +
+        'set "matched_patient_id" to that patient\'s ID; otherwise set "matched_patient_id" to null.\n';
+      for (const p of savedWithPhotos) {
+        const refB64 = p.photoUrl!.split(",", 2)[1];
+        if (refB64) {
+          contents.push({ text: `Reference Patient ID: ${p.id} (${p.name})` });
+          contents.push({ inlineData: { data: refB64, mimeType: "image/jpeg" } });
+        }
+      }
+    }
+
+    prompt +=
+      '\nRespond ONLY with valid JSON: {"face_detected": boolean, "gender": "Male"|"Female"|"Other", "matched_patient_id": string|null}.';
+    contents.push({ text: prompt });
+
     const ai = new GoogleGenAI({ apiKey });
     const resp = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
-      contents: [
-        {
-          inlineData: {
-            data: base64Data,
-            mimeType: "image/jpeg",
-          },
-        },
-        {
-          text:
-            "Is there a clearly visible human face standing in front of this camera? " +
-            'Reply ONLY with JSON: {"face_detected": true/false, "gender": "Male"|"Female"|"Other"}.',
-        },
-      ],
+      contents,
       config: {
         responseMimeType: "application/json",
         temperature: 0,
       },
     });
 
-    let parsed: { face_detected?: boolean; gender?: string } = {};
+    const rawText = (resp.text || "{}")
+      .replace(/^```json\s*/i, "")
+      .replace(/```$/i, "")
+      .trim();
+
+    let parsed: {
+      face_detected?: boolean;
+      gender?: string;
+      matched_patient_id?: string | null;
+    } = {};
     try {
-      parsed = JSON.parse(resp.text || "{}") as {
-        face_detected?: boolean;
-        gender?: string;
-      };
+      parsed = JSON.parse(rawText);
     } catch {
       return NextResponse.json({ face_detected: false });
     }
@@ -62,6 +100,31 @@ export async function POST(req: NextRequest) {
         ? parsed.gender
         : "Other";
 
+    if (parsed.matched_patient_id) {
+      const matched = savedWithPhotos.find(
+        (p) => p.id === parsed.matched_patient_id
+      );
+      if (matched) {
+        return NextResponse.json({
+          face_detected: true,
+          recognized: true,
+          detected_gender: matched.gender || gender,
+          patient: {
+            id: matched.id,
+            name: matched.name,
+            age: matched.age,
+            gender: matched.gender,
+            symptoms: matched.symptoms,
+            treatment_requested: matched.treatmentRequested,
+            assigned_doctor_id: matched.assignedDoctorId,
+            visit_date: matched.visitDate,
+            notes: matched.notes,
+            photo_url: matched.photoUrl,
+          },
+        });
+      }
+    }
+
     const dataUrl = rawImage.startsWith("data:")
       ? rawImage
       : `data:image/jpeg;base64,${base64Data}`;
@@ -73,7 +136,10 @@ export async function POST(req: NextRequest) {
       captured_photo_url: dataUrl,
       temp_photo_id: `cam_${Date.now()}`,
     });
-  } catch {
-    return NextResponse.json({ face_detected: false });
+  } catch (err) {
+    return NextResponse.json({
+      face_detected: false,
+      error: err instanceof Error ? err.message : "Vision error",
+    });
   }
 }

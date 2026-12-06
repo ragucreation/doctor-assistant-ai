@@ -1056,6 +1056,8 @@
 
     let activeTempPhotoId = null;
     let activePatientRecord = null;
+    let activeDetectedGender = "Unknown";
+    let activeCapturedPhotoUrl = "";
     let scanPausedUntil = 0;
     let consecutiveFaceFrames = 0;
     let consultationCompleted = false;
@@ -1581,6 +1583,8 @@
       consecutiveFaceFrames = 0;
       activeTempPhotoId = null;
       activePatientRecord = null;
+      activeDetectedGender = "Unknown";
+      activeCapturedPhotoUrl = "";
       history = [];
       abortController?.abort();
       stopAudioPlayback();
@@ -1767,6 +1771,8 @@
             voice: voiceSelect.value,
             temp_photo_id: activeTempPhotoId,
             patient_record: activePatientRecord,
+            detected_gender: activeDetectedGender,
+            captured_photo_url: activeCapturedPhotoUrl,
           }),
         });
 
@@ -1956,6 +1962,8 @@
           const pt = data.patient;
           activePatientRecord = pt;
           activeTempPhotoId = null;
+          activeDetectedGender = pt.gender || data.detected_gender || "Unknown";
+          activeCapturedPhotoUrl = pt.photo_url || "";
           camStatus.textContent = pt.name;
 
           ptBadge.textContent = "Returning Patient";
@@ -1972,6 +1980,8 @@
         } else {
           activePatientRecord = null;
           activeTempPhotoId = data.temp_photo_id || null;
+          activeDetectedGender = data.detected_gender || "Unknown";
+          activeCapturedPhotoUrl = data.captured_photo_url || "";
           camStatus.textContent = "Patient Detected";
 
           ptBadge.textContent = "New Patient";

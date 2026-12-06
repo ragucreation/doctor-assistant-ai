@@ -1,9 +1,8 @@
 import * as local from "./db-sqlite";
 import * as cloud from "./db-postgres";
 function backend() {
- if (process.env.DATABASE_URL) return cloud;
- if (process.env.VERCEL) throw new Error("Cloud database is not configured.");
- return local;
+  if (process.env.DATABASE_URL) return cloud;
+  return local;
 }
 export const getDb = local.getDb;
 export async function ensureSchema() { await backend().ensureSchema(); }

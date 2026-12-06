@@ -164,6 +164,7 @@ export async function POST(request: Request) {
     voice?: string;
     patient_record?: Record<string, unknown> | null;
     detected_gender?: string;
+    captured_photo_url?: string;
   };
   try {
     body = await request.json();
@@ -297,6 +298,10 @@ export async function POST(request: Request) {
         assignedDoctorId: doc.id,
         status: "Waiting",
         notes: args.weight ? `Weight: ${args.weight}` : undefined,
+        photoUrl:
+          body.captured_photo_url ||
+          (body.patient_record?.photo_url as string | undefined) ||
+          "",
       });
 
       const token = `T-${created.id.replace("PT-", "")}`;
