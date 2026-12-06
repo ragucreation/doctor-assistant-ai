@@ -16,6 +16,7 @@ import {
   Menu,
   Plus,
   RefreshCw,
+  Settings,
   Stethoscope,
   Users,
   X,
@@ -78,6 +79,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       label: "Doctors & Treatments",
       icon: Stethoscope,
       badge: doctors.length,
+    },
+    {
+      href: "/dashboard/settings",
+      label: "Settings",
+      icon: Settings,
     },
   ];
 
