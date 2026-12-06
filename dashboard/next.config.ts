@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  outputFileTracingIncludes: { "/api/**/*": ["./db/*.sql"] },
+  outputFileTracingIncludes: {
+    "/api/**/*": ["./db/*.sql", "./data/meddesk.db", "./public/patient-photos/*"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   async rewrites() {

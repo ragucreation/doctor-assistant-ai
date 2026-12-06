@@ -1,12 +1,7 @@
-# Never upload local patient records, portraits, secrets, or generated files.
+# Never upload secrets or generated build files.
 .env
 .env.*
 !.env.example
-data/
-public/patient-photos/
-*.db
-*.db-wal
-*.db-shm
 *.log
 .next/
 node_modules/

@@ -193,12 +193,29 @@ export async function POST(request: Request) {
     "Unknown";
   const systemInstruction = buildAshaPrompt(detectedGender, body.patient_record);
 
-  const turns = [
-    ...(Array.isArray(body.history) ? body.history.slice(-12) : [])
-      .filter((t) => t.text?.trim())
-      .map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
-    { role: "user" as const, parts: [{ text: message }] },
-  ];
+  const rawHistory = (Array.isArray(body.history) ? body.history.slice(-12) : [])
+    .filter((t) => t.text?.trim())
+    .map((t) => ({ role: t.role, parts: [{ text: t.text.trim() }] }));
+
+  // Ensure turns always start with "user" and alternate cleanly for Gemini Live
+  const turns: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+  for (const t of rawHistory) {
+    if (turns.length === 0 && t.role !== "user") {
+      turns.push({ role: "user", parts: [{ text: "Patient arrived at reception." }] });
+    }
+    const prev = turns[turns.length - 1];
+    if (prev && prev.role === t.role) {
+      prev.parts[0].text += "\n" + t.parts[0].text;
+    } else {
+      turns.push(t);
+    }
+  }
+  const prevLast = turns[turns.length - 1];
+  if (prevLast && prevLast.role === "user") {
+    prevLast.parts[0].text += "\n" + message;
+  } else {
+    turns.push({ role: "user", parts: [{ text: message }] });
+  }
 
   // Cache doctors once per request to avoid repeated DB queries across tool calls
   let cachedDoctors: Awaited<ReturnType<typeof listDoctors>> | null = null;

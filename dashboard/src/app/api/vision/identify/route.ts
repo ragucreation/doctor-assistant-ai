@@ -1,6 +1,22 @@
+import fs from "node:fs";
+import path from "node:path";
 import { GoogleGenAI, type Part } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 import { listPatients } from "@/lib/db";
+
+function loadPatientPhotoBase64(photoUrl?: string): string | null {
+  if (!photoUrl) return null;
+  if (photoUrl.startsWith("data:image/")) {
+    return photoUrl.split(",", 2)[1] || null;
+  }
+  if (photoUrl.startsWith("/patient-photos/")) {
+    const filePath = path.join(process.cwd(), "public", photoUrl.replace(/^\/+/, ""));
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath).toString("base64");
+    }
+  }
+  return null;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +45,8 @@ export async function POST(req: NextRequest) {
       const seenNames = new Set<string>();
       for (const p of allPatients) {
         const key = p.name.trim().toLowerCase();
-        if (p.photoUrl && p.photoUrl.startsWith("data:image/") && !seenNames.has(key)) {
+        const b64 = loadPatientPhotoBase64(p.photoUrl);
+        if (b64 && !seenNames.has(key)) {
           seenNames.add(key);
           savedWithPhotos.push(p);
           if (savedWithPhotos.length >= 6) break;
@@ -53,7 +70,7 @@ export async function POST(req: NextRequest) {
         "If the person in the live camera frame is the SAME person as one of the reference patients, " +
         'set "matched_patient_id" to that patient\'s ID; otherwise set "matched_patient_id" to null.\n';
       for (const p of savedWithPhotos) {
-        const refB64 = p.photoUrl!.split(",", 2)[1];
+        const refB64 = loadPatientPhotoBase64(p.photoUrl);
         if (refB64) {
           contents.push({ text: `Reference Patient ID: ${p.id} (${p.name})` });
           contents.push({ inlineData: { data: refB64, mimeType: "image/jpeg" } });
