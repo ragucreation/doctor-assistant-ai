@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     ];
 
     let prompt =
-      "Look at the first image (live camera frame). Is there a human face clearly visible? " +
+      "Look at the first image (live webcam frame). Is there a human face visible (even slightly angled or in indoor lighting)? " +
       'Determine apparent gender ("Male", "Female", or "Other"). ';
 
     if (savedWithPhotos.length > 0) {

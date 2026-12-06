@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1058,6 +1058,8 @@
     let activePatientRecord = null;
     let activeDetectedGender = "Unknown";
     let activeCapturedPhotoUrl = "";
+    let pendingGreetingPrompt = null;
+    let pendingUseBow = false;
     let scanPausedUntil = 0;
     let consecutiveFaceFrames = 0;
     let consultationCompleted = false;
@@ -1877,14 +1879,39 @@
       sendToAsha(greetingPrompt, true);
     }
 
+    patientCard.addEventListener("click", () => {
+      ensureAudioContext();
+      if (conversationActive) return;
+      if (pendingGreetingPrompt) {
+        const prompt = pendingGreetingPrompt;
+        const bow = pendingUseBow;
+        pendingGreetingPrompt = null;
+        startConsultationWithGreeting(prompt, bow);
+      } else if (activePatientRecord) {
+        startConsultationWithGreeting(
+          `(Returning patient ${activePatientRecord.name} just arrived. Greet them in Tanglish, confirm their photo/identity, and read out their previous visit details from patient_record.)`,
+          true
+        );
+      } else {
+        startConsultationWithGreeting(
+          `(New patient just arrived and their photo was captured. Detected gender from photo: ${activeDetectedGender || "Unknown"}. Greet them warmly in Tanglish and start STEP 1 by asking their full name.)`,
+          false
+        );
+      }
+    });
+
     micBtn.addEventListener("click", () => {
       ensureAudioContext();
       if (!conversationActive) {
-        startConsultationWithGreeting(
-          "(Patient just walked up to the reception desk. Greet them in Tanglish only according to STEP 1.)"
-        );
+        const prompt =
+          pendingGreetingPrompt ||
+          "(Patient just walked up to the reception desk. Greet them in Tanglish only according to STEP 1.)";
+        const bow = pendingGreetingPrompt ? pendingUseBow : false;
+        pendingGreetingPrompt = null;
+        startConsultationWithGreeting(prompt, bow);
       } else {
         conversationActive = false;
+        pendingGreetingPrompt = null;
         scanPausedUntil = Date.now() + 6000;
         abortController?.abort();
         stopAudioPlayback();
@@ -1948,16 +1975,11 @@
           return;
         }
 
-        consecutiveFaceFrames += 1;
-        if (consecutiveFaceFrames < 2) {
-          cameraStand.classList.add("verifying");
-          camStatus.textContent = "Verifying...";
-          return;
-        }
         consecutiveFaceFrames = 0;
-
         cameraStand.classList.remove("verifying");
         cameraStand.classList.add("detected");
+        const canAutoSpeak = audioCtx && audioCtx.state === "running";
+
         if (data.recognized && data.patient) {
           const pt = data.patient;
           activePatientRecord = pt;
@@ -1968,15 +1990,23 @@
 
           ptBadge.textContent = "Returning Patient";
           ptName.textContent = pt.name;
-          ptSub.textContent = `${pt.age} yrs Â· ${pt.gender} (${pt.id})`;
-          ptDetails.textContent = `Last visit (${pt.visit_date}): ${pt.symptoms}`;
+          ptSub.textContent = `${pt.age} yrs · ${pt.gender} (${pt.id})`;
+          ptDetails.textContent = canAutoSpeak
+            ? `Last visit (${pt.visit_date}): ${pt.symptoms}`
+            : `Last visit (${pt.visit_date}): ${pt.symptoms} — Tap photo to start`;
           if (pt.photo_url) ptPhoto.src = pt.photo_url;
           patientCard.classList.add("visible");
+          patientCard.style.cursor = "pointer";
 
-          startConsultationWithGreeting(
-            `(Returning patient ${pt.name} just arrived in front of the camera stand. Greet them in Tanglish, confirm their photo/identity, and read out their previous visit details from patient_record.)`,
-            true
-          );
+          const prompt = `(Returning patient ${pt.name} just arrived in front of the camera stand. Greet them in Tanglish, confirm their photo/identity, and read out their previous visit details from patient_record.)`;
+          if (canAutoSpeak) {
+            pendingGreetingPrompt = null;
+            startConsultationWithGreeting(prompt, true);
+          } else {
+            pendingGreetingPrompt = prompt;
+            pendingUseBow = true;
+            subtitleText.textContent = `Welcome back ${pt.name}! Tap your photo or "Start Speaking".`;
+          }
         } else {
           activePatientRecord = null;
           activeTempPhotoId = data.temp_photo_id || null;
@@ -1989,13 +2019,22 @@
           ptSub.textContent = data.detected_gender && data.detected_gender !== "Other"
             ? `Detected Gender: ${data.detected_gender}`
             : "Ready for registration";
-          ptDetails.textContent = "Details will be saved after consultation.";
+          ptDetails.textContent = canAutoSpeak
+            ? "Starting consultation..."
+            : "Tap this photo or Start Speaking to begin.";
           if (data.captured_photo_url) ptPhoto.src = data.captured_photo_url;
           patientCard.classList.add("visible");
+          patientCard.style.cursor = "pointer";
 
-          startConsultationWithGreeting(
-            `(New patient just arrived in front of the camera stand and their photo was captured. Detected gender from photo: ${data.detected_gender || "Unknown"}. Greet them warmly in Tanglish and start STEP 1 by asking their full name.)`
-          );
+          const prompt = `(New patient just arrived in front of the camera stand and their photo was captured. Detected gender from photo: ${data.detected_gender || "Unknown"}. Greet them warmly in Tanglish and start STEP 1 by asking their full name.)`;
+          if (canAutoSpeak) {
+            pendingGreetingPrompt = null;
+            startConsultationWithGreeting(prompt, false);
+          } else {
+            pendingGreetingPrompt = prompt;
+            pendingUseBow = false;
+            subtitleText.textContent = 'Photo captured! Tap your photo or "Start Speaking" to talk with Asha.';
+          }
         }
       } catch {
         // Ignore transient frame errors
