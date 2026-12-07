@@ -83,14 +83,31 @@ export async function POST(req: NextRequest) {
     contents.push({ text: prompt });
 
     const ai = new GoogleGenAI({ apiKey });
-    const resp = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite",
-      contents,
-      config: {
-        responseMimeType: "application/json",
-        temperature: 0,
-      },
-    });
+    const visionModels = [
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-3.1-flash-lite",
+    ];
+    let resp: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null;
+    let lastErr: unknown = null;
+    for (const model of visionModels) {
+      try {
+        resp = await ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            responseMimeType: "application/json",
+            temperature: 0,
+          },
+        });
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (!resp) {
+      throw lastErr instanceof Error ? lastErr : new Error("All vision models failed");
+    }
 
     const rawText = (resp.text || "{}")
       .replace(/^```json\s*/i, "")

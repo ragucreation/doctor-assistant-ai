@@ -1649,7 +1649,6 @@
     let useGifAvatar = false;
     let useStorkAvatar = false;
     let storkLive = null;
-    let storkOut = null;
     let storkSiteKey = "";
 
     function updateAvatarPickerSelection(id) {
@@ -1819,11 +1818,6 @@
             : { avatar: "c" };
           storkLive = await StorkLive.mount(storkCanvas, mountOpts);
           loadingBadge.style.display = "none";
-          if (audioCtx && !storkOut) {
-            storkLive.ctx = audioCtx;
-            storkOut = audioCtx.createMediaStreamDestination();
-            storkLive.speak(storkOut.stream);
-          }
         } catch (err) {
           console.error("StorkLive mount error:", err);
           loadingBadge.textContent = "Could not load StorkLive avatar";
@@ -1938,11 +1932,6 @@
         nextStartTime = audioCtx.currentTime;
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
-      if (useStorkAvatar && storkLive && !storkOut) {
-        storkLive.ctx = audioCtx;
-        storkOut = audioCtx.createMediaStreamDestination();
-        storkLive.speak(storkOut.stream);
-      }
       return audioCtx;
     }
 
@@ -1976,14 +1965,11 @@
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(analyser);
-      if (useStorkAvatar && storkOut) {
-        src.connect(storkOut);
-      }
 
       if (activeSources.size === 0 && nextStartTime < ctx.currentTime) {
         nextStartTime = ctx.currentTime;
       }
-      const startAt = Math.max(ctx.currentTime + 0.05, nextStartTime);
+      const startAt = Math.max(ctx.currentTime + 0.02, nextStartTime);
       nextStartTime = startAt + buf.duration;
 
       const wasEmpty = activeSources.size === 0;
@@ -2566,6 +2552,7 @@
           audio: false,
         });
         camVideo.srcObject = stream;
+        await camVideo.play().catch(() => {});
         camStatus.textContent = "Scanning...";
         setInterval(scanCameraFrame, 1300);
       } catch {
@@ -2591,14 +2578,29 @@
         ctx2d.drawImage(camVideo, 0, 0, snapCanvas.width, snapCanvas.height);
         const imageBase64 = snapCanvas.toDataURL("image/jpeg", 0.78);
 
-        const res = await fetch("/api/vision/identify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ image_base64: imageBase64 }),
-        });
-        if (!res.ok) return;
+        const visionAbort = new AbortController();
+        const visionTimeout = setTimeout(() => visionAbort.abort(), 8500);
+        let res;
+        try {
+          res = await fetch("/api/vision/identify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: visionAbort.signal,
+            body: JSON.stringify({ image_base64: imageBase64 }),
+          });
+        } finally {
+          clearTimeout(visionTimeout);
+        }
+        if (!res.ok) {
+          camStatus.textContent = "Retrying scan...";
+          return;
+        }
         const data = await res.json();
 
+        if (data.error) {
+          camStatus.textContent = "Retrying scan...";
+          return;
+        }
         if (!data.face_detected) {
           consecutiveFaceFrames = 0;
           cameraStand.classList.remove("detected", "verifying");
