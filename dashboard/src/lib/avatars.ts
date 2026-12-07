@@ -1,11 +1,11 @@
-export type AvatarId = "asha-gif" | "lara" | "stork-c" | "elizabeth";
+export type AvatarId = "asha-gif" | "lara" | "stork-c" | "anam" | "elizabeth";
 
 export interface AvatarOption {
   id: AvatarId;
   name: string;
   role: string;
   modelUrl: string;
-  format: "GIF" | "VRM" | "SDK" | "GLB";
+  format: "GIF" | "VRM" | "SDK" | "ANAM" | "GLB";
   recommended?: boolean;
   capabilities: {
     lipSync: boolean;
@@ -60,6 +60,21 @@ export const AVATAR_OPTIONS: AvatarOption[] = [
     },
     description:
       "StorkLive real-time talking avatar ('c') driven directly by Gemini 24 kHz PCM MediaStream audio for natural lip sync and expressions.",
+  },
+  {
+    id: "anam",
+    name: "Asha (Anam AI Full View)",
+    role: "Full-Screen Photorealistic Persona",
+    modelUrl: "anam:3204569f-300f-5b11-90b8-a8891d47ace1",
+    format: "ANAM",
+    recommended: false,
+    capabilities: {
+      lipSync: true,
+      eyeBlink: true,
+      humanAnimations: true,
+    },
+    description:
+      "Full-view photorealistic Anam AI video persona streamed via @anam-ai/js-sdk using server-minted session tokens.",
   },
   {
     id: "elizabeth",

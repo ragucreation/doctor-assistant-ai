@@ -22,7 +22,7 @@ export default function SettingsPage() {
   useEffect(() => {
     let active = true;
     const localSaved = window.localStorage.getItem("meddesk_selected_avatar");
-    if (localSaved === "asha-gif" || localSaved === "lara" || localSaved === "stork-c" || localSaved === "elizabeth") {
+    if (localSaved === "asha-gif" || localSaved === "lara" || localSaved === "stork-c" || localSaved === "anam" || localSaved === "elizabeth") {
       setSelectedId(localSaved);
     }
 

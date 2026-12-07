@@ -196,6 +196,17 @@
       z-index: 2;
     }
 
+    #persona-video {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      display: none;
+      background: #0f172a;
+      z-index: 2;
+    }
+
     @media (max-width: 640px) {
       #gif-stage {
         padding: 68px 12px 180px;
@@ -1110,6 +1121,7 @@
   <div class="pedestal-ring"></div>
   <canvas id="vrm-canvas"></canvas>
   <canvas id="stork-canvas"></canvas>
+  <video id="persona-video" autoplay playsinline></video>
   <div id="gif-stage">
     <img id="gif-avatar" src="/avatars/asha-gif/idle%20standing.gif" alt="Asha AI Receptionist" />
   </div>
@@ -1196,6 +1208,13 @@
       <div>
         <div class="avatar-choice-name">Asha (StorkLive C)</div>
         <div class="avatar-choice-sub">Live talking head SDK</div>
+      </div>
+      <span class="avatar-choice-badge">Selected</span>
+    </button>
+    <button type="button" class="avatar-choice-btn" data-avatar-id="anam">
+      <div>
+        <div class="avatar-choice-name">Asha (Anam AI)</div>
+        <div class="avatar-choice-sub">Full-view live video persona</div>
       </div>
       <span class="avatar-choice-badge">Selected</span>
     </button>
@@ -1623,6 +1642,7 @@
       "asha-gif": "gif",
       lara: "/lara.vrm",
       "stork-c": "stork-c",
+      anam: "anam",
       elizabeth: "/elizabeth_female_3_d_character.glb",
     };
 
@@ -1643,11 +1663,15 @@
     const gifStage = document.getElementById("gif-stage");
     const gifAvatarImg = document.getElementById("gif-avatar");
     const storkCanvas = document.getElementById("stork-canvas");
+    const personaVideo = document.getElementById("persona-video");
+    const pedestalRing = document.querySelector(".pedestal-ring");
     const avatarPickerBtn = document.getElementById("avatar-picker-btn");
     const avatarPickerPopover = document.getElementById("avatar-picker-popover");
     const avatarChoiceBtns = document.querySelectorAll(".avatar-choice-btn");
     let useGifAvatar = false;
     let useStorkAvatar = false;
+    let useAnamAvatar = false;
+    let anamClient = null;
     let storkLive = null;
     let storkOut = null;
     let storkSiteKey = "";
@@ -1698,7 +1722,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ avatarId: chosenId }),
           });
-        } catch {}
+        } catch { }
         avatarPickerPopover?.classList.remove("open");
         const url = new URL(window.location.href);
         url.searchParams.set("avatar", chosenId);
@@ -1806,11 +1830,43 @@
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
     resolveSelectedAvatarUrl().then(async (avatarUrl) => {
+      if (avatarUrl === "anam") {
+        useAnamAvatar = true;
+        canvas.style.display = "none";
+        if (storkCanvas) storkCanvas.style.display = "none";
+        gifStage?.classList.remove("active");
+        if (avatarHalo) avatarHalo.style.display = "none";
+        if (pedestalRing) pedestalRing.style.display = "none";
+        if (personaVideo) personaVideo.style.display = "block";
+        loadingBadge.textContent = "Connecting Anam AI Persona...";
+        try {
+          const sessionRes = await fetch("/api/anam/session", {
+            method: "POST",
+            cache: "no-store",
+          });
+          const sessionData = await sessionRes.json().catch(() => ({}));
+          if (!sessionRes.ok || !sessionData.sessionToken) {
+            throw new Error(sessionData.error || "Unable to get Anam session token.");
+          }
+          const { createClient } = await import("https://esm.sh/@anam-ai/js-sdk");
+          anamClient = createClient(sessionData.sessionToken);
+          await anamClient.streamToVideoElement("persona-video");
+          loadingBadge.style.display = "none";
+          subtitleText.textContent = "Anam AI Persona connected in full view.";
+        } catch (err) {
+          console.error("Anam AI error:", err);
+          loadingBadge.textContent =
+            err instanceof Error ? err.message : "Could not connect Anam AI";
+        }
+        return;
+      }
+
       if (avatarUrl === "gif") {
         useGifAvatar = true;
         preloadGifAssets();
         canvas.style.display = "none";
         if (storkCanvas) storkCanvas.style.display = "none";
+        if (personaVideo) personaVideo.style.display = "none";
         gifStage?.classList.add("active");
         loadingBadge.style.display = "none";
         setGifState("idle");
@@ -1821,6 +1877,7 @@
         useStorkAvatar = true;
         canvas.style.display = "none";
         gifStage?.classList.remove("active");
+        if (personaVideo) personaVideo.style.display = "none";
         if (storkCanvas) storkCanvas.style.display = "block";
         loadingBadge.textContent = "Loading StorkLive Avatar (c)...";
         try {
@@ -2571,7 +2628,7 @@
           audio: false,
         });
         camVideo.srcObject = stream;
-        await camVideo.play().catch(() => {});
+        await camVideo.play().catch(() => { });
         camStatus.textContent = "Scanning...";
         setInterval(scanCameraFrame, 1300);
       } catch {
