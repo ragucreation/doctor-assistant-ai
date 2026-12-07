@@ -60,12 +60,17 @@ async function saveAvatarId(avatarId: AvatarId): Promise<void> {
 export async function GET() {
   const avatarId = await readSavedAvatarId();
   const avatar = getAvatarById(avatarId);
+  const storkSiteKey =
+    process.env.STORK_SITE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_STORK_SITE_KEY?.trim() ||
+    "";
   return NextResponse.json(
     {
       avatarId: avatar.id,
       modelUrl: avatar.modelUrl,
       avatar,
       avatars: AVATAR_OPTIONS,
+      storkSiteKey,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

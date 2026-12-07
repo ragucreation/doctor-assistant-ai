@@ -1,11 +1,11 @@
-export type AvatarId = "asha-gif" | "lara" | "elizabeth";
+export type AvatarId = "asha-gif" | "lara" | "stork-c" | "elizabeth";
 
 export interface AvatarOption {
   id: AvatarId;
   name: string;
   role: string;
   modelUrl: string;
-  format: "GIF" | "VRM" | "GLB";
+  format: "GIF" | "VRM" | "SDK" | "GLB";
   recommended?: boolean;
   capabilities: {
     lipSync: boolean;
@@ -45,6 +45,21 @@ export const AVATAR_OPTIONS: AvatarOption[] = [
     },
     description:
       "Full humanoid VRM character with real-time audio lip sync, natural blinking, smiling expressions, and Mixamo idle/greeting/thankful body animations.",
+  },
+  {
+    id: "stork-c",
+    name: "Asha (StorkLive C)",
+    role: "Live Talking Head Avatar",
+    modelUrl: "stork-live:c",
+    format: "SDK",
+    recommended: false,
+    capabilities: {
+      lipSync: true,
+      eyeBlink: true,
+      humanAnimations: true,
+    },
+    description:
+      "StorkLive real-time talking avatar ('c') driven directly by Gemini 24 kHz PCM MediaStream audio for natural lip sync and expressions.",
   },
   {
     id: "elizabeth",

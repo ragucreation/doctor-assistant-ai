@@ -184,10 +184,23 @@
       transition: transform 0.25s ease;
     }
 
+    #stork-canvas {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(90vw, 520px);
+      height: min(72vh, 520px);
+      display: none;
+      pointer-events: none;
+      z-index: 2;
+    }
+
     @media (max-width: 640px) {
       #gif-stage {
         padding: 68px 12px 180px;
       }
+
       #gif-avatar {
         width: 96vw;
         max-height: 58vh;
@@ -1096,6 +1109,7 @@
   <div id="avatar-halo" class="avatar-halo"></div>
   <div class="pedestal-ring"></div>
   <canvas id="vrm-canvas"></canvas>
+  <canvas id="stork-canvas"></canvas>
   <div id="gif-stage">
     <img id="gif-avatar" src="/avatars/asha-gif/idle%20standing.gif" alt="Asha AI Receptionist" />
   </div>
@@ -1175,6 +1189,13 @@
       <div>
         <div class="avatar-choice-name">Lara (3D VRM)</div>
         <div class="avatar-choice-sub">3D humanoid with lip sync</div>
+      </div>
+      <span class="avatar-choice-badge">Selected</span>
+    </button>
+    <button type="button" class="avatar-choice-btn" data-avatar-id="stork-c">
+      <div>
+        <div class="avatar-choice-name">Asha (StorkLive C)</div>
+        <div class="avatar-choice-sub">Live talking head SDK</div>
       </div>
       <span class="avatar-choice-badge">Selected</span>
     </button>
@@ -1601,6 +1622,7 @@
     const AVATAR_URLS = {
       "asha-gif": "gif",
       lara: "/lara.vrm",
+      "stork-c": "stork-c",
       elizabeth: "/elizabeth_female_3_d_character.glb",
     };
 
@@ -1620,10 +1642,15 @@
 
     const gifStage = document.getElementById("gif-stage");
     const gifAvatarImg = document.getElementById("gif-avatar");
+    const storkCanvas = document.getElementById("stork-canvas");
     const avatarPickerBtn = document.getElementById("avatar-picker-btn");
     const avatarPickerPopover = document.getElementById("avatar-picker-popover");
     const avatarChoiceBtns = document.querySelectorAll(".avatar-choice-btn");
     let useGifAvatar = false;
+    let useStorkAvatar = false;
+    let storkLive = null;
+    let storkOut = null;
+    let storkSiteKey = "";
 
     function updateAvatarPickerSelection(id) {
       avatarChoiceBtns.forEach((btn) => {
@@ -1745,6 +1772,7 @@
         const res = await fetch("/api/settings/avatar", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
+          if (data?.storkSiteKey) storkSiteKey = data.storkSiteKey;
           if (data?.avatarId && AVATAR_URLS[data.avatarId]) {
             localStorage.setItem("meddesk_selected_avatar", data.avatarId);
             updateAvatarPickerSelection(data.avatarId);
@@ -1764,18 +1792,47 @@
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
-    resolveSelectedAvatarUrl().then((avatarUrl) => {
+    resolveSelectedAvatarUrl().then(async (avatarUrl) => {
       if (avatarUrl === "gif") {
         useGifAvatar = true;
         preloadGifAssets();
         canvas.style.display = "none";
+        if (storkCanvas) storkCanvas.style.display = "none";
         gifStage?.classList.add("active");
         loadingBadge.style.display = "none";
         setGifState("idle");
         return;
       }
 
+      if (avatarUrl === "stork-c") {
+        useStorkAvatar = true;
+        canvas.style.display = "none";
+        gifStage?.classList.remove("active");
+        if (storkCanvas) storkCanvas.style.display = "block";
+        loadingBadge.textContent = "Loading StorkLive Avatar (c)...";
+        try {
+          const { StorkLive } = await import(
+            "https://cdn.jsdelivr.net/npm/stork-live@0.2/src/stork-live.js"
+          );
+          const mountOpts = storkSiteKey
+            ? { avatar: "c", siteKey: storkSiteKey }
+            : { avatar: "c" };
+          storkLive = await StorkLive.mount(storkCanvas, mountOpts);
+          loadingBadge.style.display = "none";
+          if (audioCtx && !storkOut) {
+            storkLive.ctx = audioCtx;
+            storkOut = audioCtx.createMediaStreamDestination();
+            storkLive.speak(storkOut.stream);
+          }
+        } catch (err) {
+          console.error("StorkLive mount error:", err);
+          loadingBadge.textContent = "Could not load StorkLive avatar";
+        }
+        return;
+      }
+
       gifStage?.classList.remove("active");
+      if (storkCanvas) storkCanvas.style.display = "none";
       canvas.style.display = "block";
       loader.load(
         avatarUrl,
@@ -1881,6 +1938,11 @@
         nextStartTime = audioCtx.currentTime;
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
+      if (useStorkAvatar && storkLive && !storkOut) {
+        storkLive.ctx = audioCtx;
+        storkOut = audioCtx.createMediaStreamDestination();
+        storkLive.speak(storkOut.stream);
+      }
       return audioCtx;
     }
 
@@ -1914,11 +1976,14 @@
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(analyser);
+      if (useStorkAvatar && storkOut) {
+        src.connect(storkOut);
+      }
 
       if (activeSources.size === 0 && nextStartTime < ctx.currentTime) {
         nextStartTime = ctx.currentTime;
       }
-      const startAt = Math.max(ctx.currentTime + 0.02, nextStartTime);
+      const startAt = Math.max(ctx.currentTime + 0.05, nextStartTime);
       nextStartTime = startAt + buf.duration;
 
       const wasEmpty = activeSources.size === 0;
