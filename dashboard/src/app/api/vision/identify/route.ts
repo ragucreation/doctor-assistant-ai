@@ -84,9 +84,10 @@ export async function POST(req: NextRequest) {
 
     const ai = new GoogleGenAI({ apiKey });
     const visionModels = [
+      "gemini-2.0-flash",
+      "gemini-2.0-flash-lite",
       "gemini-2.5-flash",
       "gemini-2.5-flash-lite",
-      "gemini-3.1-flash-lite",
     ];
     let resp: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null;
     let lastErr: unknown = null;

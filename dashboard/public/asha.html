@@ -2578,9 +2578,20 @@
         ctx2d.drawImage(camVideo, 0, 0, snapCanvas.width, snapCanvas.height);
         const imageBase64 = snapCanvas.toDataURL("image/jpeg", 0.78);
 
+        // Local browser FaceDetector check (instant, zero-latency) as backup if Gemini Vision is busy
+        let localFaceDetected = false;
+        if ("FaceDetector" in window) {
+          try {
+            const fd = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+            const faces = await fd.detect(snapCanvas);
+            localFaceDetected = Array.isArray(faces) && faces.length > 0;
+          } catch { }
+        }
+
         const visionAbort = new AbortController();
         const visionTimeout = setTimeout(() => visionAbort.abort(), 8500);
         let res;
+        let data = null;
         try {
           res = await fetch("/api/vision/identify", {
             method: "POST",
@@ -2588,18 +2599,28 @@
             signal: visionAbort.signal,
             body: JSON.stringify({ image_base64: imageBase64 }),
           });
+          if (res.ok) {
+            data = await res.json();
+          }
+        } catch {
+          data = null;
         } finally {
           clearTimeout(visionTimeout);
         }
-        if (!res.ok) {
-          camStatus.textContent = "Retrying scan...";
-          return;
-        }
-        const data = await res.json();
 
-        if (data.error) {
-          camStatus.textContent = "Retrying scan...";
-          return;
+        if (!data || data.error) {
+          if (localFaceDetected) {
+            data = {
+              face_detected: true,
+              recognized: false,
+              detected_gender: "Unknown",
+              captured_photo_url: imageBase64,
+              temp_photo_id: `cam_${Date.now()}`,
+            };
+          } else {
+            camStatus.textContent = "Scanning...";
+            return;
+          }
         }
         if (!data.face_detected) {
           consecutiveFaceFrames = 0;
